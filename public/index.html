@@ -215,7 +215,7 @@ details.box summary{cursor:pointer;font-weight:500}
       <button id="nav-uj-fordulo">Új forduló</button>
     </nav>
   </header>
-  <div class="quick"><button class="solid" id="q-live">Élő meccs</button><a class="ghost" href="/kamera.html">Kamera</a></div>
+  <div class="quick"><button class="solid" id="q-live">Élő meccs</button><a class="ghost" href="/kamera.html">Kamera</a><button class="ghost" id="q-trial">Próbameccs</button></div>
   <div id="status"></div>
 
   <div id="flt-wrap"><div id="flt"></div></div>
@@ -229,6 +229,7 @@ details.box summary{cursor:pointer;font-weight:500}
 <script src="/js/store.js"></script>
 <script type="module">
 import {standings} from '/js/table.js';
+import {TRIAL,trialRound,runningTrial,nextTrial} from '/js/proba.js';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -598,8 +599,21 @@ document.addEventListener('click',e=>{
   const ad=e.target.closest('[data-alias-del]');if(ad){const map={...S.aliases};delete map[ad.dataset.aliasDel];writeAliases(map)}});
 $('nav-osszesito').addEventListener('click',()=>go('osszesito'));$('nav-kimutatasok').addEventListener('click',()=>go('kimutatasok'));
 $('nav-uj-fordulo').addEventListener('click',()=>{if(S.D&&S.D.editing)S.D=null;go('uj-fordulo')});
+const openTrial=k=>{sessionStorage.setItem('pongo-m-'+TRIAL,k);location.href='/elo.html#'+TRIAL};
+$('q-trial').addEventListener('click',async()=>{const b=$('q-trial');
+  if(!S.loaded)return;
+  if(!S.editable){location.href='/belepes.html';return}
+  const run=runningTrial(S.trial,S.active);if(run){openTrial(run);return}
+  b.disabled=true;
+  try{let r=S.trial;const doc=S.db.doc('rounds/'+TRIAL);
+    if(r&&!nextTrial(r)){await doc.delete(r.rev);r=null}
+    if(!r){r=trialRound();await doc.set(r)}
+    const k=nextTrial(r);await window.pongo.live(TRIAL,{op:'start',match:k,first:'h',left:'h'});openTrial(k)}
+  catch(e){showMsg('A próbameccs nem indult el: '+(e.code||e.message)+'.','err')}
+  b.disabled=false});
 // az a forduló, amit a kamera figyel, különben a legutóbb mentett félkész
-$('q-live').addEventListener('click',()=>{const o=S.rounds.filter(isOpen),r=o.find(x=>S.active&&x.id===S.active.round)||o.sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||'')))[0];
+$('q-live').addEventListener('click',()=>{const run=runningTrial(S.trial,S.active);if(run){openTrial(run);return}
+  const o=S.rounds.filter(isOpen),r=o.find(x=>S.active&&x.id===S.active.round)||o.sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||'')))[0];
   if(r){location.href='/elo.html#'+r.id;return}
   if(S.editable){if(S.D&&S.D.editing)S.D=null;go('uj-fordulo')}
   showMsg(S.editable?'Most nincs élő meccs. Vedd fel itt a fordulót, az eredményt hagyd üresen, és mentsd el. Utána az „Élő pontozás” gombbal indul.':'Most nincs élő meccs.','')});
@@ -620,7 +634,7 @@ async function init(){route();
   $('nav-uj-fordulo').hidden=!S.editable;$('login').hidden=S.editable;
   if(!db){clearTimeout(timer);S.loaded=true;showMsg('A tartós tárolás ebben a nézetben nem érhető el, a fordulók nem jelennek meg.','err');renderViews();return}
   c.onState(s=>{S.active=s.active});
-  db.collection('rounds').onSnapshot(snap=>{clearTimeout(timer);S.rounds=snap.docs.map(d=>({...d.data(),id:d.id}));S.loaded=true;if(!snap.metadata.fromCache||S.rounds.length)showMsg('','');afterData()},
+  db.collection('rounds').onSnapshot(snap=>{clearTimeout(timer);const all=snap.docs.map(d=>({...d.data(),id:d.id}));S.rounds=all.filter(r=>r.id!==TRIAL);S.trial=all.find(r=>r.id===TRIAL);S.loaded=true;if(!snap.metadata.fromCache||S.rounds.length)showMsg('','');afterData()},
     err=>{clearTimeout(timer);S.loaded=true;S.loadErr=err&&err.code||'hiba';showMsg('A fordulók betöltése nem sikerült ('+S.loadErr+').','err');renderViews()});
   db.doc('meta/aliases').onSnapshot(snap=>{S.aliases=snap.exists?((snap.data()||{}).map||{}):{};afterData()},()=>{});
   route()}

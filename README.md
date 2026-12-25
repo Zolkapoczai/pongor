@@ -37,6 +37,8 @@ Aki egyszer belépett, azon az eszközön egy évig szerkeszthet. A link mindenk
 
 ## Meccs közben
 
+Gyors próba: belépve a főoldalon „Próbameccs”, a telefonon „Kamera”. Kitalált nevekkel azonnal indul egy mérkőzés, ami nem számít bele a tabellába és a kimutatásokba.
+
 1. A másik eszközön: forduló, „Élő pontozás”, mérkőzés, első adogató, ki áll a képen bal oldalon, „Mérkőzés indítása”.
 2. Az állványos telefonon: belépés, majd `/kamera.html`, „Kamera indítása”, a négy pont az asztal sarkaira. A felső sor szól, ha a telefon rossz helyen, ferdén vagy remegve áll. Végül „Kész, figyelj”. Az iPhone csak https-címen enged kamerát.
 3. A másik eszközön jóváhagyod a pontokat a klip alapján. Ha a következő mérkőzést elindítod, a kamera magától átáll rá.
