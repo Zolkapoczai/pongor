@@ -1,0 +1,37 @@
+# A Pongo szervere. Másik rendszer mellett fut ugyanazon a gépen, ezért korlátozott a memóriája, a processzora és a hálózata.
+[Unit]
+Description=Pongo
+After=network.target
+
+[Service]
+User=pongo
+WorkingDirectory=/opt/pongo/app
+Environment=PORT=8080 HOST=127.0.0.1 PONGO_DATA=/var/lib/pongo/data TZ=Europe/Budapest
+ExecStart=/opt/pongo/node/bin/node server.js
+Restart=always
+RestartSec=2
+UMask=0077
+MemoryMax=1500M
+CPUQuota=250%
+CPUWeight=50
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/pongo/data
+InaccessiblePaths=/var/lib/pongo/tailscale
+# csak a gépen belülről érhető el, és maga sem kapcsolódik sehova
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

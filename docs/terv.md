@@ -21,7 +21,7 @@ Az állványra tett iPhone figyeli az asztalt, minden labdamenet után javaslato
 | A kamera képernyőjén nincs állás, a pontokat egy másik eszközön hagyja jóvá ember | felhasználó |
 | A meccsek feltölthetők legyenek YouTube-ra | felhasználó |
 | A kamera a terembeli mérés előtt épül meg | felhasználó |
-| Az első teremi próbán a szerver a felhasználó laptopján fut | felhasználó |
+| A szerver a felhasználó netcup VPS-én fut (2026-12-25, előtte a laptopján) | felhasználó |
 | Webapp, amit a főképernyőre lehet telepíteni, nem App Store-os app | javaslat: natív iOS-apphoz Mac kell, ez Windowson is fejleszthető |
 | A labdakövetés alapja a pingpong-vision (MIT), a szükséges fájlok átmásolásával | javaslat, a felhasználó a licenc ismeretében indította el |
 | Saját, függőség nélküli Node-szerver, fájlokba ment | javaslat: a fotóolvasáshoz és a klipekhez úgyis kell szerver |
@@ -44,7 +44,7 @@ App Store-os kiadás, több egyesület vagy bajnokság kezelése, edzésmód, au
 
 A 2. szakasz eredetileg a 3. előtti kapu volt. A felhasználó döntése szerint a kamera előbb épült meg, így a mérés már a kész kamerával is elvégezhető. Amíg nincs meg, minden kamerás pont jóváhagyásra vár, és a pontosság ismeretlen.
 
-A 3. szakaszhoz a szervernek https-címen kell futnia, mert az iPhone csak ott enged kamerát. Az első próbán a felhasználó laptopján fut, Tailscale Funnel mögött (README, „Elérés az internetről”). 2026-12-25-én kipróbálva a nyilvános címen: az élő frissítés kb. 0,3 mp alatt ér át, 8 MB feltöltése 2,9 mp. A Cloudflare ingyenes gyorsalagútja nem használható, mert nem támogatja az élő csatornát (SSE).
+A 3. szakaszhoz a szervernek https-címen kell futnia, mert az iPhone csak ott enged kamerát. A felhasználó netcup VPS-én fut, Tailscale Funnel mögött (README, „Az éles szerver”). 2026-12-25-én kipróbálva a nyilvános címen: egy pont 0,05 mp alatt ér át a nézőhöz, 6,4 MB-os klip feltöltése 2,1 mp. A Cloudflare ingyenes gyorsalagútja nem használható, mert nem támogatja az élő csatornát (SSE).
 
 ## 5. Az 1. szakasz felépítése
 
