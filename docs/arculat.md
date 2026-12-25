@@ -46,6 +46,7 @@ Laptopon minden oldal egy vékony szegélyű, középre tett keretben van, a ké
 - **Fülek:** `.ful`, az aktív sárga. A fül a cím része (`#…/video`), ezért elküldhető és a böngésző vissza gombja is működik.
 - **Lista:** `.lista`, laptopon táblázat, telefonon tömör sor.
 - **Grafikonok:** [charts.js](../public/js/charts.js), minden értékhez tartozik szöveg is.
+- **Nyitókép labdája:** sima. A 01-es referencián látható két fekete pötty a felhasználó kérésére lekerült (2026-12-25).
 - **Labdamenet videója:** [player.js](../public/js/player.js). A labda sárga íve a kamera által követett útból készül, az utolsó ütéstől látszik.
 - **Játékosjel, zászló, klub:** a játékos profiljában a fényképre kattintva állítható be. Fénykép nélkül a név kezdőbetűi látszanak, ország nélkül nincs zászló. Nem következtetünk rá, mindkettőt ember adja meg.
 - **Címer:** a napló sorának `•••` menüjében tölthető fel. Nélküle semleges pajzs látszik a csapat rövidítésével.
