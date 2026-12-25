@@ -9,7 +9,7 @@ import { MATCHES, score, settle } from "./public/js/rules.js";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".wasm": "application/wasm", ".task": "application/octet-stream",
-  ".mp4": "video/mp4", ".webm": "video/webm", ".webmanifest": "application/manifest+json", ".png": "image/png" };
+  ".mp4": "video/mp4", ".webm": "video/webm", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".css": "text/css; charset=utf-8" };
 const KEYS = MATCHES.map((m) => m.key);
 const ID = /^[a-z0-9][a-z0-9-]{0,119}$/;
 const BLOB = /^[a-f0-9]{32}$/;
@@ -363,6 +363,7 @@ export function createServer({ dir, code, pin = "" }) {
     const w = /^\/vendor\/mediapipe\/wasm\/(\w+\.(?:js|wasm))$/.exec(p);
     const full = w ? path.join(MEDIAPIPE, "wasm", w[1]) : path.join(PUBLIC, p === "/" ? "index.html" : p), type = TYPES[path.extname(full)];
     if (!(w || full.startsWith(PUBLIC + path.sep)) || !type || !fs.existsSync(full)) throw new Fail(404, "Nincs ilyen oldal.");
+    if (type.startsWith("video/")) { video(req, res, full); return; }
     res.writeHead(200, { "content-type": type, "cache-control": /\.(wasm|task)$/.test(full) ? "public, max-age=604800" : "no-cache" }).end(req.method === "HEAD" ? undefined : fs.readFileSync(full));
   }
 

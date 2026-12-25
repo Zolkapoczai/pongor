@@ -1,6 +1,7 @@
 // Élő állás és jóváhagyás: laptopon, táblagépen vagy másik telefonon. Kód nélkül csak nézni lehet.
 import { MATCHES, names, score } from "/js/rules.js";
-import { CAMERA_ROWS, landMap, matchStats, num, SERVE_ROW } from "/js/stats.js";
+import { analyse } from "/js/analysis.js";
+import { adviceHtml, balanceHtml, flowHtml } from "/js/report.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -8,7 +9,7 @@ const other = (s) => (s === "h" ? "a" : "h");
 const id = location.hash.slice(1);
 const canEdit = (await pongo.me()).edit;
 let round = null, active = null, camera = null, seenCam = 0, key = sessionStorage.getItem("pongo-m-" + id), busy = false, error = "", showAll = false;
-let pick = { first: null, left: "h" }, rallies = {}, ralliesOf = "", film = null, reviewing = null;
+let pick = { first: null, left: "h" }, rallies = {}, ralliesOf = "", film = null, reviewing = null, shown = "", bump = { w: null, at: 0 };
 
 const holder = (k) => (k === "P" ? round.dbl : round.sg.find((m) => String(m.no) === k));
 const plain = (sets) => ({ h: sets.filter((s) => s[0] >= 11 && s[0] - s[1] >= 2).length, a: sets.filter((s) => s[1] >= 11 && s[1] - s[0] >= 2).length });
@@ -25,7 +26,7 @@ function camLine() {
 
 /* ---------- állás ---------- */
 function render() {
-  if (!round) { $("top").innerHTML = `<p>Ez a meccs nem található, lehet, hogy törölték.</p><a class="btn" href="/">Vissza a főoldalra</a>`; $("review").innerHTML = $("rest").innerHTML = ""; return; }
+  if (!round) { $("top").innerHTML = `<p>Ez a meccs nem található, lehet, hogy törölték.</p><a class="btn" href="/meccsek.html">Vissza a meccsekhez</a>`; $("review").innerHTML = $("rest").innerHTML = ""; return; }
   const single = round.source === "single"; // önálló meccs: nincs csapateredmény és mérkőzésválasztó
   if (single) key = "1";
   const wins = MATCHES.map((m) => plain(holder(m.key).sets)), won = (s) => wins.filter((w) => w[s] === 3).length;
@@ -34,19 +35,24 @@ function render() {
   const s = live ? score(live) : { cur: null, server: null, event: null, winner: null, extra: 0, wins: plain(sets), sets };
   document.title = `${s.winner ? `${s.wins.h}:${s.wins.a} ` : s.cur ? s.cur.join(":") + " " : ""}${n.h} – ${n.a}`;
 
+  // csak az a szám nyúlik ki, amelyik most nőtt, az újrarajzolás önmagában nem mozgat semmit
+  const total = live ? live.points.length : 0, [was, wasTotal] = shown.split("|");
+  if (was === key && total === +wasTotal + 1) bump = { w: live.points.at(-1).w, at: Date.now() };
+  const fresh = Date.now() - bump.at < 300 ? bump.w : null; // egy pont több kirajzolással jár
+  shown = key + "|" + total;
   const side = (w) => {
     const tag = canEdit && live && !s.winner ? "button" : "div";
-    return `<${tag} class="side" ${tag === "button" ? `data-op="point" data-w="${w}" ${off()} aria-label="Pont: ${esc(n[w])}"` : ""}>
-      <span class="nm">${esc(n[w])}</span><span class="serve">${s.server === w ? "<i></i>adogat" : ""}</span>
-      <span class="pt">${s.cur && !s.winner ? s.cur[w === "h" ? 0 : 1] : s.wins[w]}</span>
+    return `<${tag} class="side ${w === "h" ? "bal" : "jobb"}" ${tag === "button" ? `data-op="point" data-w="${w}" ${off()} aria-label="Pont: ${esc(n[w])}"` : ""}>
+      <span class="nm">${esc(n[w])}</span><span class="serve">${s.server === w ? '<i class="labda"></i>adogat' : ""}</span>
+      <span class="pt ${fresh === w ? "uj" : ""}">${s.cur && !s.winner ? s.cur[w === "h" ? 0 : 1] : s.wins[w]}</span>
       <span class="st">${s.cur && !s.winner ? `szett<b>${s.wins[w]}</b>` : "nyert szett"}</span></${tag}>`;
   };
-  const event = { set: "Vége a szettnek. Térfélcsere.", ends: "Döntő szett, 5 pont: térfélcsere.", match: `Vége: ${esc(n[s.winner])} nyert, ${s.wins.h}:${s.wins.a}.` }[s.event];
+  const event = { set: "Vége a szettnek. Térfélcsere.", ends: "Döntő szett, 5 pont: térfélcsere.", }[s.event];
   const x = document.querySelector(".picks")?.scrollLeft ?? 0;
-  $("top").innerHTML = `<div class="head"><a class="btn" href="/${single ? "" : "naplo.html#fordulo-" + esc(id)}">Vissza</a>
-    <h1>${esc(round.home)} – ${esc(round.away)}<small>${single ? esc(round.date) : (round.no ? esc(round.no) + ". forduló, " : "") + label(key)}</small></h1>${single ? "" : `<h1 style="flex:0 0 auto;font-size:26px" aria-label="Csapateredmény">${won("h")}:${won("a")}</h1>`}</div>
+  $("top").innerHTML = `<div class="head"><a class="btn" href="/${single ? "meccsek.html" : "naplo.html#fordulo-" + esc(id)}">Vissza</a>
+    <h1>${single ? "Meccs" : `${esc(round.home)} – ${esc(round.away)}`}<small>${single ? esc(round.date) : (round.no ? esc(round.no) + ". forduló, " : "") + label(key)}</small></h1>${single ? "" : `<h1 class="csapat" aria-label="Csapateredmény">${won("h")}:${won("a")}</h1>`}</div>
     ${single ? "" : `<nav class="picks" aria-label="Mérkőzés választása">${MATCHES.map((m, i) => `<button data-pick="${m.key}" aria-pressed="${m.key === key}" aria-label="${label(m.key)}">${m.key}<small>${holder(m.key).sets.length ? wins[i].h + ":" + wins[i].a : "–"}</small></button>`).join("")}</nav>`}
-    <div class="row">${camLine()}${canEdit && live && !s.winner && !(active?.round === id && active.match === key) ? `<button class="btn" data-follow ${off()}>A kamera ezt a mérkőzést figyelje</button>` : ""}</div>
+    <div class="row">${s.winner ? "" : camLine()}${canEdit && live && !s.winner && !(active?.round === id && active.match === key) ? `<button class="btn" data-follow ${off()}>A kamera ezt a mérkőzést figyelje</button>` : ""}</div>
     <section class="board">${side("h")}<span class="net"></span>${side("a")}</section>
     <div role="status">${event ? `<div class="msg">${event}</div>` : ""}</div>
     <div role="alert">${error ? `<div class="msg err">${esc(error)}</div>` : ""}</div>
@@ -75,7 +81,7 @@ function renderReview(live, n) {
   }
   $("rv-h").textContent = `Jóváhagyásra vár: ${list.length}`;
   $("rv-t").innerHTML = what + (p.clip ? "" : p.rally ? ' <span class="q">A klip még töltődik.</span>' : "");
-  $("rv-b").innerHTML = (p.ask ? btn("h", esc(n.h)) + btn("a", esc(n.a)) : btn(p.w, `Jó, ${esc(n[p.w])}`, "solid") + btn(other(p.w), esc(n[other(p.w)]))) + btn("", "Nem volt pont")
+  $("rv-b").innerHTML = (p.ask ? btn("h", esc(n.h)) + btn("a", esc(n.a)) : btn(p.w, `Jó, ${esc(n[p.w])}`, "fo") + btn(other(p.w), esc(n[other(p.w)]))) + btn("", "Nem volt pont")
     + (list.filter((q) => !q.ask).length > 1 ? `<button class="btn" data-op="approve" ${off()}>Mind jó (${list.filter((q) => !q.ask).length})</button>` : "");
   const clips = rallies[p.rally]?.clips, v = $("rv-v");
   if (clips?.length && v.hidden) { v.hidden = false; play(v, clips); }
@@ -98,14 +104,16 @@ function renderRest(live, s, sets, n) {
     ? `<section class="card"><h2>Kézzel beírt eredmény</h2><p>Ezt a mérkőzést a naplóban lehet javítani. Élőben akkor vezethető, ha ott törlöd a szettjeit.</p></section>`
     : `<section class="card"><h2>Ki adogat először?</h2><div class="row">${["h", "a"].map((w) => `<button class="btn ${pick.first === w ? "on" : ""}" data-first-pick="${w}" aria-pressed="${pick.first === w}">${esc(n[w])}</button>`).join("")}</div>
        <h2>Ki áll a kamera képén bal oldalon?</h2><div class="row">${["h", "a"].map((w) => `<button class="btn ${pick.left === w ? "on" : ""}" data-left-pick="${w}" aria-pressed="${pick.left === w}">${esc(n[w])}</button>`).join("")}</div>
-       <div class="row"><button class="btn solid" data-begin ${pick.first && !busy ? "" : "disabled"}>Mérkőzés indítása</button></div></section>`;
+       <div class="row"><button class="btn fo" data-begin ${pick.first && !busy ? "" : "disabled"}>Mérkőzés indítása</button></div></section>`;
   if (!live && !canEdit && !sets.length) h += `<p>Ez a mérkőzés még nem kezdődött el.</p>`;
   if (live) {
-    const P = live.points;
+    const P = live.points, r = P.length ? analyse(live, rallies) : null;
+    if (s.winner) h += `<div class="vege"><h2>${esc(n[s.winner])} nyert</h2><p>Ezt vidd magaddal a következő meccsre${P.some((p) => !p.sure) ? ". Van még jóváhagyásra váró pont, a tanács változhat" : ""}.</p></div>` + adviceHtml(r, n);
     if (canEdit) h += `<div class="row"><button class="btn" data-op="remove" data-i="${P.length - 1}" ${P.length && !busy ? "" : "disabled"}>Utolsó pont visszavonása</button>
       <button class="btn" data-op="start" data-first="${other(live.first)}" ${off()}>${esc(n[other(live.first)])} adogatott először</button>
       <button class="btn" data-op="start" data-left="${other(live.left)}" ${off()}>${esc(n[other(live.left)])} kezdett bal oldalon</button></div>`;
-    h += stats(live, n) + filmCard(live);
+    if (r) h += flowHtml(r, n) + balanceHtml(r, n);
+    h += filmCard(live);
     const idx = P.map((_, i) => i).reverse().slice(0, showAll ? undefined : 8);
     if (P.length) h += `<section class="card"><h2>Pontok</h2><ul class="pts">${idx.map((i) => {
       const last = score({ first: live.first, points: P.slice(0, i + 1) }).sets.at(-1), p = P[i];
@@ -117,22 +125,11 @@ function renderRest(live, s, sets, n) {
   if (!canEdit) h += `<p>Csak nézed az állást. Pontozáshoz <a href="/belepes.html" style="color:inherit">lépj be</a>.</p>`;
   $("rest").innerHTML = h;
 }
-function stats(live, n) {
-  if (!live.points.length) return "";
-  const s = matchStats(live, rallies), row = ([t, f]) => `<tr><th scope="row">${t}</th><td>${f(s.h)}</td><td>${f(s.a)}</td></tr>`;
-  const map = (w) => `<figure>${landMap(s[w].lands, esc(n[w]))}<figcaption>${esc(n[w])}</figcaption></figure>`;
-  let h = `<section class="card"><h2>Statisztika</h2><div style="overflow-x:auto"><table><tr><th scope="row"></th><th scope="col">${esc(n.h)}</th><th scope="col">${esc(n.a)}</th></tr>
-    ${row(["Megnyert pont", (o) => o.points])}${row(SERVE_ROW)}`;
-  if (!s.seen) return h + `</table></div><p>A sebesség, az ütések és a becsapódások akkor jelennek meg, ha a kamera figyel.</p></section>`;
-  h += CAMERA_ROWS.map(row).join("");
-  return h + `</table></div><p>${s.seen} labdamenet a kamerától, átlagosan ${num(s.avgShots, 1)} ütés és ${num(s.avgDur, 1)} mp. A leghosszabb ${s.longest} ütés.</p>
-    <h2>Hová ment a labda</h2><p>Az ütő játékos szemszögéből, alul a háló.</p><div class="maps">${map("h")}${map("a")}</div></section>`;
-}
 function filmCard(live) {
   if (!canEdit || !live.points.some((p) => p.clip)) return "";
-  const f = film ?? { state: "none" }, again = `<button class="btn ${f.state === "ready" ? "" : "solid"}" data-film ${off()}>${f.state === "ready" ? "Újra elkészítem" : "Meccsvideó készítése"}</button>`;
+  const f = film ?? { state: "none" }, again = `<button class="btn ${f.state === "ready" ? "" : "fo"}" data-film ${off()}>${f.state === "ready" ? "Újra elkészítem" : "Meccsvideó készítése"}</button>`;
   return `<section class="card"><h2>Meccsvideó YouTube-ra</h2>${f.state === "working" ? `<p>Készül: ${f.done}/${f.total} rész</p><progress max="${f.total}" value="${f.done}"></progress>`
-    : f.state === "ready" ? `<div class="row"><a class="btn solid" href="/_film/${esc(f.file)}" download>Videó letöltése</a><a class="btn" href="https://www.youtube.com/upload" target="_blank" rel="noopener">YouTube megnyitása</a>${again}</div>
+    : f.state === "ready" ? `<div class="row"><a class="btn fo" href="/_film/${esc(f.file)}" download>Videó letöltése</a><a class="btn" href="https://www.youtube.com/upload" target="_blank" rel="noopener">YouTube megnyitása</a>${again}</div>
       <label>Cím<textarea rows="2" readonly>${esc(f.title)}</textarea></label><label>Leírás<textarea rows="6" readonly>${esc(f.description)}</textarea></label><p>Feltöltés előtt kérd el a játékosok hozzájárulását.</p>`
     : `<p>Csak a labdamenetek, az állással a sarokban.${f.error ? ` <span class="q">${esc(f.error)}</span>` : ""}</p><div class="row">${again}</div>`}</section>`;
 }
