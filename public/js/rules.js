@@ -1,6 +1,10 @@
 // Szabálymotor: MOATSZ szabálykönyv 2024, 2.11 (játszma), 2.12 (mérkőzés), 2.13 (adogatás, térfél).
 // Az állást mindig a pontok listájából számoljuk, így egy korábbi pont javítása mindent helyre tesz.
-export const NEED = 3; // ennyi nyert szettig tart egy mérkőzés
+// Csapatmeccsen mindig 3 nyert szett és 11 pont. Egyéni meccsnél választható, a live.need és a live.to tárolja.
+export const NEEDS = [1, 2, 3, 4], POINTS = [11, 21];
+// serve: ennyi pontonként cserél az adogatás, half: a döntő szettben ennél van térfélcsere. A 21-es szettnél az 5 adogatás a 2001 előtti szabály, a 10-es térfélcserét forrásból nem sikerült igazolni.
+export const format = ({ need = 3, to = 11 } = {}) => ({ need, to, serve: to === 21 ? 5 : 2, half: (to - 1) / 2 });
+export const formatText = (live) => { const { need, to } = format(live); return need === 3 && to === 11 ? "" : `${need === 1 ? "1 szett" : `${need} nyert szett`}, ${to} pontig`; };
 
 // A meccslap rácsában nyomtatott játéksorrend, elöl a páros.
 export const MATCHES = [["P"], ["1", "A", "X"], ["2", "B", "Y"], ["3", "C", "Z"], ["4", "A", "Y"], ["5", "C", "X"],
@@ -9,6 +13,7 @@ export const MATCHES = [["P"], ["1", "A", "X"], ["2", "B", "Y"], ["3", "C", "Z"]
 const other = (s) => (s === "h" ? "a" : "h");
 
 export function score(live) {
+  const { need, to, serve, half } = format(live);
   const sets = [], wins = { h: 0, a: 0 };
   let cur = [0, 0], event = null, winner = null, used = 0;
   for (const p of live.points) {
@@ -16,23 +21,23 @@ export function score(live) {
     used++;
     const i = p.w === "h" ? 0 : 1;
     cur[i]++;
-    const decider = sets.length === 2 * NEED - 2;
-    event = decider && cur[i] === 5 && cur[1 - i] < 5 ? "ends" : null;
-    if (cur[i] >= 11 && cur[i] - cur[1 - i] >= 2) {
+    const decider = sets.length === 2 * need - 2;
+    event = decider && cur[i] === half && cur[1 - i] < half ? "ends" : null;
+    if (cur[i] >= to && cur[i] - cur[1 - i] >= 2) {
       sets.push(cur);
       cur = [0, 0];
       event = "set";
-      if (++wins[p.w] === NEED) { winner = p.w; event = "match"; }
+      if (++wins[p.w] === need) { winner = p.w; event = "match"; }
     }
   }
   const no = sets.length, total = cur[0] + cur[1];
   const setFirst = no % 2 ? other(live.first) : live.first;
-  const turn = cur[0] >= 10 && cur[1] >= 10 ? total : Math.floor(total / 2);
+  const turn = Math.min(...cur) >= to - 1 ? total : Math.floor(total / serve);
   return {
     sets: total ? [...sets, cur] : sets, // a folyamatban lévő szett az utolsó
     wins, cur, winner, event,
     server: winner ? null : turn % 2 ? other(setFirst) : setFirst,
-    swapped: (no % 2 === 1) !== (no === 2 * NEED - 2 && Math.max(...cur) >= 5), // a kezdeti térfélhez képest
+    swapped: (no % 2 === 1) !== (no === 2 * need - 2 && Math.max(...cur) >= half), // a kezdeti térfélhez képest
     extra: live.points.length - used,
   };
 }

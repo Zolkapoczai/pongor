@@ -23,7 +23,7 @@
 <script src="/js/store.js"></script>
 <script src="/js/menu.js"></script>
 <script type="module">
-import { names } from "/js/rules.js";
+import { formatText, names } from "/js/rules.js";
 import { recorded } from "/js/single.js";
 import { allapot, avatar, day, esc, ico, res } from "/js/ui.js";
 const $ = (id) => document.getElementById(id);
@@ -39,7 +39,7 @@ pongo.onState((s) => {
   $("list").innerHTML = list.map((x, i) => {
     const { round, key, s: q, at, waiting } = x, n = names(round, key), h = n.h.join(" / "), a = n.a.join(" / "), now = isLive(x), sets = q.sets.map((v) => res(...v)).join(", ");
     const to = q.winner || !now ? `/elemzes.html#${esc(round.id)}/${key}` : `/elo.html#${esc(round.id)}`;
-    return `<li><span class="datum">${day(at)}</span><a class="nev" href="${to}" data-i="${i}">${avatar(h, "kicsi")}${avatar(a, "kicsi")}<span>${esc(h)} – ${esc(a)}${round.source === "single" ? "" : `<small>${esc(round.home)} – ${esc(round.away)}</small>`}</span></a>
+    return `<li><span class="datum">${day(at)}</span><a class="nev" href="${to}" data-i="${i}">${avatar(h, "kicsi")}${avatar(a, "kicsi")}<span>${esc(h)} – ${esc(a)}${round.source === "single" ? formatText(round.live[key]) && `<small>${formatText(round.live[key])}</small>` : `<small>${esc(round.home)} – ${esc(round.away)}</small>`}</span></a>
       <span class="ered">${q.wins.h} – ${q.wins.a}</span><span>${now ? allapot("jo", "labda", "Most megy") : q.winner ? allapot("jo", "pipa", "Elemzve") : allapot("", "ora", "Félbemaradt")}${waiting ? `<strong>${waiting} pont vár jóváhagyásra</strong>` : ""}${sets ? `<span class="apro" style="display:block">${sets}</span>` : ""}</span>
       <span class="gombok">${round.live[key].points.some((p) => p.clip) ? `<a class="ikon lej" href="/elemzes.html#${esc(round.id)}/${key}/video" data-i="${i}" aria-label="Videó: ${esc(h)} – ${esc(a)}">${ico("indit")}</a>` : `<a class="ikon lej" href="${to}" data-i="${i}" aria-label="Megnyitás: ${esc(h)} – ${esc(a)}">${ico("indit")}</a>`}
       <details class="tobb"><summary class="ikon" aria-label="Műveletek: ${esc(h)} – ${esc(a)}">${ico("tobb")}</summary><div><a href="/elo.html#${esc(round.id)}" data-i="${i}">${edit && !q.winner ? "Pontozás folytatása" : "Állás"}</a><a href="/elemzes.html#${esc(round.id)}/${key}" data-i="${i}">Elemzés</a>

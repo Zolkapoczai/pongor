@@ -59,7 +59,7 @@ function matches(p, only = p.matches, to = "") {
 }
 function stats(p) {
   const row = ([t, f]) => `<tr><th scope="row">${t}</th><td>${f(p)}</td></tr>`;
-  const points = [["Megnyert pont", (o) => share(o.points, o.played)], SERVE_ROW, ["Fogadásból nyert", (o) => share(o.receiveWon, o.receives)], ["9:9 után nyert", (o) => share(o.tightWon, o.tight)], ...(p.seen ? RALLY_ROWS : [])];
+  const points = [["Megnyert pont", (o) => share(o.points, o.played)], SERVE_ROW, ["Fogadásból nyert", (o) => share(o.receiveWon, o.receives)], ["Szoros szettvégen nyert", (o) => share(o.tightWon, o.tight)], ...(p.seen ? RALLY_ROWS : [])];
   return `<div class="ket"><section class="panel"><h2>Pontok</h2><table class="adat">${points.map(row).join("")}</table></section><section class="panel"><h2>Ütések</h2>${p.shots ? `<table class="adat">${CAMERA_ROWS.map(row).join("")}</table>` : `<p class="halk">${NO_CAMERA}</p>`}</section></div>
     ${p.lands.length ? `<div class="ket"><section class="panel"><h2>Becsapódási térkép ${est}</h2>${heat(onTable(p.lands, []), `${p.name} ${p.lands.length} ütésének becsapódása`)}<div class="felirat"><span>Innen üt</span><span>Ide érkezik a labda</span></div></section>
     <section class="panel"><h2>Hová ment a labda ${est}</h2><div class="terkep">${landMap(p.lands, esc(p.name), "h")}</div><p class="halk">Az ütő játékos szemszögéből, alul a háló.</p></section></div>` : ""}`;

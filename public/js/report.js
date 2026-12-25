@@ -21,16 +21,16 @@ export function flowHtml(r, n) {
   return `<section class="panel"><h2>A meccs menete</h2><p class="halk">A sáv annak az oldalára nyúlik, aki vezet. Felül a szett eleje, alul a vége.</p>
     <div class="kulcs"><span><i></i>${esc(n.h)}</span><span><i></i>${esc(n.a)}</span></div>
     <div class="menet">${sets.map((pts, k) => { const [h, a] = pts.at(-1).score; return `<div><span>${h}</span>
-      <svg viewBox="-11 0 22 ${pts.length}" height="${Math.max(44, pts.length * 4)}" preserveAspectRatio="none" role="img" aria-label="${k + 1}. szett, ${h}:${a}">
+      <svg viewBox="${-r.to} 0 ${2 * r.to} ${pts.length}" height="${Math.max(44, pts.length * 4)}" preserveAspectRatio="none" role="img" aria-label="${k + 1}. szett, ${h}:${a}">
         <path d="${area(pts, -1)}" fill="var(--pongo-player-left)"/><path d="${area(pts, 1)}" fill="var(--pongo-player-right)"/><line x1="0" y1="0" x2="0" y2="${pts.length}"/>
-        ${pts.map((f, i) => `<rect x="-11" y="${i}" width="22" height="1"><title>${f.score.join(":")}, ${esc(n[f.w])} pontja</title></rect>`).join("")}</svg><span>${a}</span></div>`; }).join("")}</div></section>`;
+        ${pts.map((f, i) => `<rect x="${-r.to}" y="${i}" width="${2 * r.to}" height="1"><title>${f.score.join(":")}, ${esc(n[f.w])} pontja</title></rect>`).join("")}</svg><span>${a}</span></div>`; }).join("")}</div></section>`;
 }
 
 /* ---------- mérleg: ugyanaz a szám a két játékosnál, középről kifelé ---------- */
 export const POINT_ROWS = [["Megnyert pont", (o) => o.points, (o) => o.points], SERVE_ROW,
   ["Fogadásból nyert", (o) => share(o.receiveWon, o.receives), (o) => ratio(o.receiveWon, o.receives)],
   ["Leghosszabb pontsorozat", (o) => o.run, (o) => o.run],
-  ["9:9 után nyert", (o) => share(o.tightWon, o.tight), (o) => ratio(o.tightWon, o.tight)]];
+  ["Szoros szettvégen nyert", (o) => share(o.tightWon, o.tight), (o) => ratio(o.tightWon, o.tight)]];
 export const RALLY_ROWS = [["Rövid labdamenet, legfeljebb 4 ütés", (o) => share(o.shortWon, o.short), (o) => ratio(o.shortWon, o.short)],
   ["Hosszú labdamenet, 5 ütéstől", (o) => share(o.longWon, o.long), (o) => ratio(o.longWon, o.long)],
   ["Nyerő ütés, becslés", (o) => o.winners, (o) => o.winners], ["Hiba, becslés", (o) => o.errors, (o) => o.errors]];

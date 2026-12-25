@@ -3,7 +3,7 @@ import { analyse } from "/js/analysis.js";
 import { donut, heat, line, onTable } from "/js/charts.js";
 import { mount } from "/js/player.js";
 import { adviceHtml, flowHtml, landsHtml, NO_CAMERA, pointsHtml, shotsHtml } from "/js/report.js";
-import { names, score } from "/js/rules.js";
+import { formatText, names, score } from "/js/rules.js";
 import { num } from "/js/stats.js";
 import { avatar, day, esc, ico, mean, res } from "/js/ui.js";
 
@@ -24,7 +24,7 @@ function render() {
   const l = live(), s = score(l), n = nm(), r = analyse(l, rallies), date = l.points[0].t;
   document.title = `${n.h} – ${n.a}: elemzés`;
   const others = Object.keys(round.live).filter((k) => round.live[k].points.length);
-  const head = `<div class="cim"><div><h1>Mérkőzés elemzése</h1><p>${esc(n.h)} vs. ${esc(n.a)} · ${day(date)}</p></div><div class="veg">${s.winner ? "Végeredmény" : "Most, szettben"}<b>${s.wins.h} – ${s.wins.a}</b></div></div>
+  const head = `<div class="cim"><div><h1>Mérkőzés elemzése</h1><p>${esc(n.h)} vs. ${esc(n.a)} · ${day(date)}${formatText(l) && ` · ${formatText(l)}`}</p></div><div class="veg">${s.winner ? "Végeredmény" : "Most, szettben"}<b>${s.wins.h} – ${s.wins.a}</b></div></div>
     ${others.length > 1 ? `<nav class="ful" aria-label="A forduló mérkőzései">${others.map((k) => `<a href="#${esc(id)}/${k}/${tab}" ${k === key ? 'aria-current="page"' : ""}>${k === "P" ? "Páros" : k + "."}</a>`).join("")}</nav>` : ""}`;
   const keep = tab === "video" && $("lejatszo") && $("ki").dataset.at === [id, key].join(); // a futó videót az új pont ne indítsa újra
   if (keep) return void ($("film").innerHTML = filmHtml(l));

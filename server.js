@@ -4,7 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { filmInfo, makeFilm } from "./film.js";
-import { MATCHES, score, settle } from "./public/js/rules.js";
+import { format, MATCHES, NEEDS, POINTS, score, settle } from "./public/js/rules.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, "public");
@@ -35,14 +35,15 @@ const str = (v, what, max = 200) => { need(typeof v === "string" && v.length <= 
 const list = (v, what, len, max = len) => { need(Array.isArray(v) && v.length >= len && v.length <= max, `Hibás lista: ${what}.`); return v; };
 const one = (v, opts, what) => { need(opts.includes(v), `Hibás érték: ${what}.`); return v; };
 const pair = (v) => list(v, "szett", 2).map((x) => int(x, 0, 99, "szett"));
-const setsOf = (v) => list(v, "szettek", 0, 5).map(pair);
+const setsOf = (v, max = 5) => list(v, "szettek", 0, max).map(pair);
+const cleanFormat = (l, single) => { const { need: n, to } = format(l); one(n, single ? NEEDS : [3], "nyert szett"); one(to, single ? POINTS : [11], "szett hossza"); return { need: n, to }; };
 
-function cleanLive(v) {
+function cleanLive(v, single) {
   const out = {};
   for (const [k, l] of Object.entries(v ?? {})) {
     one(k, KEYS, "mérkőzés");
     out[k] = {
-      first: one(l?.first, ["h", "a"], "első adogató"), left: one(l.left ?? "h", ["h", "a"], "bal térfél"), points: list(l.points, "pontok", 0, 999).map(cleanPoint),
+      first: one(l?.first, ["h", "a"], "első adogató"), left: one(l.left ?? "h", ["h", "a"], "bal térfél"), ...cleanFormat(l, single), points: list(l.points, "pontok", 0, 999).map(cleanPoint),
       ask: list(l.ask ?? [], "kérdések", 0, 999).map((q) => ({ rally: rallyId(q?.rally), t: str(q.t, "idő", 40), ...(q.clip ? { clip: true } : {}) })),
     };
   }
@@ -70,13 +71,13 @@ const cleanFace = (kind, b) => Object.fromEntries(Object.entries({
 
 function cleanRound(r) {
   need(r && typeof r === "object" && !Array.isArray(r), "Hiányzó adat.");
-  const o = {};
+  const o = {}, single = r.source === "single";
   for (const k of ["season", "cls", "group", "date", "venue", "home", "away"]) o[k] = str(r[k], k);
   o.no = int(r.no, 0, 999, "forduló"); // 0: a lapon nincs kitöltve
   o.hp = list(r.hp, "hazai játékosok", 3).map((n) => str(n, "játékos"));
   o.ap = list(r.ap, "vendég játékosok", 3).map((n) => str(n, "játékos"));
   o.dbl = { h: list(r.dbl?.h, "páros", 2).map((n) => str(n, "játékos")), a: list(r.dbl.a, "páros", 2).map((n) => str(n, "játékos")), sets: setsOf(r.dbl.sets) };
-  o.sg = list(r.sg, "egyesek", 9).map((m) => ({ h: one(m?.h, ["A", "B", "C"], "sor"), a: one(m.a, ["X", "Y", "Z"], "oszlop"), no: int(m.no, 1, 9, "mérkőzés"), sets: setsOf(m.sets) }));
+  o.sg = list(r.sg, "egyesek", 9).map((m) => ({ h: one(m?.h, ["A", "B", "C"], "sor"), a: one(m.a, ["X", "Y", "Z"], "oszlop"), no: int(m.no, 1, 9, "mérkőzés"), sets: setsOf(m.sets, single ? 7 : 5) }));
   need(new Set(o.sg.map((m) => m.no)).size === 9, "Egy mérkőzés kétszer szerepel.");
   o.sub = r.sub ? { team: one(r.sub.team, ["home", "away"], "csere"), name: str(r.sub.name, "csere"), match: int(r.sub.match, 0, 9, "csere") } : null;
   o.decl = r.decl ? { h: int(r.decl.h, 0, 10, "végeredmény"), a: int(r.decl.a, 0, 10, "végeredmény") } : null;
@@ -86,7 +87,7 @@ function cleanRound(r) {
   o.photoId = r.photoId ? (need(BLOB.test(r.photoId), "Hibás fotó."), r.photoId) : "";
   o.savedAt = str(r.savedAt, "idő", 40);
   o.unsure = list(r.unsure ?? [], "bizonytalan", 0, 50).map((u) => ({ m: one(u?.m, KEYS, "mérkőzés"), i: int(u.i, 0, 4, "szett"), v: pair(u.v), note: str(u.note ?? "", "megjegyzés") }));
-  o.live = cleanLive(r.live);
+  o.live = cleanLive(r.live, single);
   return o;
 }
 
@@ -98,10 +99,11 @@ function applyLive(r, b) {
   const target = holder(r, b.match), l = r.live[b.match];
   if (b.op === "start") {
     const first = one(b.first ?? l?.first, ["h", "a"], "első adogató"), left = one(b.left ?? l?.left ?? "h", ["h", "a"], "bal térfél");
-    if (l) Object.assign(l, { first, left }); // utólag is javítható, a pontok maradnak
+    const form = cleanFormat({ need: b.need ?? l?.need, to: b.to ?? l?.to }, r.source === "single");
+    if (l) Object.assign(l, { first, left, ...form }); // utólag is javítható, a pontok maradnak
     else {
       if (target.sets.length) throw new Fail(409, "Ehhez a mérkőzéshez már van kézzel beírt eredmény.");
-      r.live[b.match] = { first, left, points: [], ask: [] };
+      r.live[b.match] = { first, left, ...form, points: [], ask: [] };
     }
     refresh(r, b.match);
     return;

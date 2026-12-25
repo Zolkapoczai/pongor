@@ -84,6 +84,7 @@ footer{border-top:1px solid var(--pongo-border);padding-top:1.2rem;margin-top:.4
 .nevek{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 .nevek label{display:flex;flex-direction:column;gap:.5rem;font-weight:600;min-width:0;border-top:3px solid var(--pongo-player-left);padding-top:.7rem}
 .nevek label+label{border-top-color:var(--pongo-player-right)}
+.forma{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.forma label{display:flex;flex-direction:column;gap:.5rem;font-weight:600;min-width:0}.forma select{width:100%}
 #ujmeccs form{display:flex;flex-direction:column;gap:1.1rem}
 #ujmeccs .fo{min-height:4.2rem;font-size:1.6rem}
 </style></head><body>
@@ -115,6 +116,8 @@ footer{border-top:1px solid var(--pongo-border);padding-top:1.2rem;margin-top:.4
   <h2 id="uj-cim">Új mérkőzés</h2>
   <div class="nevek"><label>Balról kezd<input id="left" list="known" maxlength="60" autocomplete="off" placeholder="Név"></label>
     <label>Jobbról kezd<input id="right" list="known" maxlength="60" autocomplete="off" placeholder="Név"></label></div><datalist id="known"></datalist>
+  <div class="forma"><label>Meddig tart<select id="need"><option value="1">1 szett</option><option value="2">2 nyert szettig</option><option value="3" selected>3 nyert szettig</option><option value="4">4 nyert szettig</option></select></label>
+    <label>Egy szett<select id="to"><option value="11">11 pontig</option><option value="21">21 pontig</option></select></label></div>
   <p class="apro">Név nélkül is indítható, de a statisztika név szerint gyűlik.</p>
   <p class="hiba" id="err" role="alert" hidden></p>
   <button class="btn fo" id="start"><i data-ico="indit"></i>Indul</button>
@@ -182,7 +185,7 @@ $("new").addEventListener("submit", async (e) => {
   try {
     const id = singleId();
     await pongo.send("PUT", "/api/docs/rounds/" + id, singleRound($("left").value, $("right").value));
-    await pongo.live(id, { op: "start", match: "1", first: "h", left: "h" }); // az első adogató az élő oldalon átállítható
+    await pongo.live(id, { op: "start", match: "1", first: "h", left: "h", need: +$("need").value, to: +$("to").value }); // az első adogató az élő oldalon átállítható
     location.href = "/elo.html#" + id;
   } catch (x) { $("err").textContent = `Nem indult el: ${x.code ?? x.message}.`; $("err").hidden = false; }
   $("start").disabled = false;

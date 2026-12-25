@@ -330,6 +330,27 @@ test("fénykép, ország, klub és címer: kóddal állítható, a képe nyilvá
   assert.deepEqual((await s.state()).faces.teams, {});
 });
 
+test("egyéni meccsnél választható a szettszám és a 21 pont, csapatmeccsnél nem", async (t) => {
+  const s = await start(t), put = (id, body) => s.call("PUT", "/api/docs/rounds/" + id, body).then((r) => r.status);
+  assert.equal(await put("meccs-1", round({ source: "single" })), 200);
+  const go = (over) => s.live("meccs-1", { op: "start", match: "1", first: "h", left: "h", ...over }).then((r) => r.status);
+  for (const bad of [{ need: 0 }, { need: 5 }, { need: "3" }, { to: 15 }]) assert.equal(await go(bad), 400, JSON.stringify(bad));
+  assert.equal(await go({ need: 4, to: 21 }), 200);
+  const l = async () => (await s.get("meccs-1")).live["1"];
+  assert.deepEqual([(await l()).need, (await l()).to], [4, 21]);
+  assert.equal((await s.live("meccs-1", { op: "start", match: "1", first: "a" })).status, 200);
+  assert.deepEqual([(await l()).first, (await l()).need, (await l()).to], ["a", 4, 21], "az adogató javítása nem írja felül a rendszert");
+  // hét szett is elfér, a beírt szettek és a pontnapló egyezik
+  const r = await s.get("meccs-1"), P = (w, n) => Array.from({ length: n }, () => ({ w, t: "2026-12-25T10:00:00.000Z" }));
+  const { rev, id, ...doc } = r;
+  doc.live["1"].points = ["h", "a", "h", "a", "h", "a", "h"].flatMap((w) => P(w, 21)); doc.sg.find((m) => m.no === 1).sets = ["h", "a", "h", "a", "h", "a", "h"].map((w) => (w === "h" ? [21, 0] : [0, 21]));
+  assert.equal((await s.call("PUT", "/api/docs/rounds/meccs-2", doc)).status, 200);
+  assert.equal((await s.get("meccs-2")).live["1"].points.length, 147);
+  assert.equal(await put("r-1", round()), 200);
+  assert.equal((await s.live("r-1", { op: "start", match: "1", first: "h", left: "h", need: 2 })).status, 400);
+  assert.equal((await s.live("r-1", { op: "start", match: "1", first: "h", left: "h" })).status, 200);
+});
+
 test("a kamera a labda útját is elmenti", async (t) => {
   const s = await match(t), path = [[-0.2, 0.31, 0.62], [0.05, 0.4, 0.55]];
   assert.equal(await s.cam(rally(1, { path })), 200);

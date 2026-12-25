@@ -37,7 +37,7 @@ Aki egyszer belépett, azon az eszközön egy évig szerkeszthet. A link mindenk
 
 ## Meccs közben
 
-1. A másik eszközön a főoldalon „Játék”, a két név, „Indul”. Az első adogató és a térfél az élő oldalon a fogaskerék alatt átállítható. (Csapatmeccs: „Új csapatmeccs”, a forduló mentése, „Élő pontozás”, mérkőzés, „Mérkőzés indítása”.)
+1. A másik eszközön a főoldalon „Játék”, a két név, a meccs hossza (1, 2, 3 vagy 4 nyert szett, 11 vagy 21 pontos szettek), „Indul”. Az első adogató és a térfél az élő oldalon a fogaskerék alatt átállítható. (Csapatmeccs: „Új csapatmeccs”, a forduló mentése, „Élő pontozás”, mérkőzés, „Mérkőzés indítása”.)
 2. Az állványos telefonon: belépés, a főoldal alján „Kamera”, „Kamera indítása”, a négy pont az asztal sarkaira. A felső sor szól, ha a telefon rossz helyen, ferdén vagy remegve áll. Végül „Kész, figyelj”. Az iPhone csak https-címen enged kamerát.
 3. A másik eszközön jóváhagyod a pontokat a klip alapján. Ha a következő mérkőzést elindítod, a kamera magától átáll rá.
 4. A végén „Részletes elemzés”, a „Videó” fülön „Meccsvideó készítése”, letöltés, feltöltés a YouTube-ra.

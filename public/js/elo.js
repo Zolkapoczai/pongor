@@ -3,7 +3,7 @@
 import { analyse } from "/js/analysis.js";
 import { mount } from "/js/player.js";
 import { adviceHtml } from "/js/report.js";
-import { MATCHES, names, score } from "/js/rules.js";
+import { format, formatText, MATCHES, names, NEEDS, POINTS, score } from "/js/rules.js";
 import { num } from "/js/stats.js";
 import { avatar, clock, day, esc, flag, home, ico, other, res } from "/js/ui.js";
 
@@ -15,6 +15,7 @@ let round = null, active = null, camera = null, seenCam = 0, key = sessionStorag
 let pick = { first: null, left: "h" }, rallies = {}, ralliesOf = "", reviewing = null, clip = null, shown = "", bump = { w: null, at: 0 };
 
 const holder = (k) => (k === "P" ? round.dbl : round.sg.find((m) => String(m.no) === k));
+// kézzel beírt eredmény csak csapatmeccsen van, ott a szett mindig 11 pontig megy
 const plain = (sets) => ({ h: sets.filter((s) => s[0] >= 11 && s[0] - s[1] >= 2).length, a: sets.filter((s) => s[1] >= 11 && s[1] - s[0] >= 2).length });
 const label = (k) => (k === "P" ? "Páros" : k + ". mérkőzés");
 const off = () => (busy ? "disabled" : "");
@@ -28,7 +29,7 @@ function camLine() {
   return `<span class="allapot ${c}" id="cam">${ico({ jo: "pipa", varo: "ora", rossz: "x" }[c])}<span>Kamera: ${esc(text)}${on && camera.fps != null ? `, ${Math.round(camera.fps)} kép/mp${slow ? " (kevés, több fény segíthet)" : ""}` : ""}${on || !canEdit ? "" : ` <a href="/kamera.html">Ez a telefon legyen a kamera</a>`}</span></span>`;
 }
 const pending = (live) => [...(live?.points ?? []).map((p, i) => ({ ...p, i })).filter((p) => !p.sure), ...(live?.ask ?? []).map((q) => ({ ...q, ask: true }))].sort((a, b) => a.t.localeCompare(b.t));
-const upTo = (live, i) => score({ first: live.first, points: live.points.slice(0, i + 1) }).sets.at(-1);
+const upTo = (live, i) => score({ ...live, points: live.points.slice(0, i + 1) }).sets.at(-1);
 const team = (w) => (round.source === "single" ? "" : w === "h" ? round.home : round.away);
 
 /* ---------- az oldal ---------- */
@@ -43,7 +44,7 @@ function render() {
   document.title = `${s.winner ? `${res(s.wins.h, s.wins.a)} ` : s.cur ? res(...s.cur) + " " : ""}${n.h} – ${n.a}`;
   const review = approving() && canEdit && live;
   $("vissza").href = review ? "#" + id : single ? "/meccsek.html" : "/naplo.html#fordulo-" + id;
-  $("cimke").innerHTML = review ? "<h1>Pont jóváhagyás</h1>" : `${live && !s.winner ? '<span class="elo">ÉLŐ MÉRKŐZÉS</span>' : `<span class="elo nyugi">${s.winner || sets.length ? "BEFEJEZETT" : "NEM INDULT EL"}</span>`}<span>Asztal 1 · ${single ? "Egyéni meccs" : "Csapatmeccs"}</span>`;
+  $("cimke").innerHTML = review ? "<h1>Pont jóváhagyás</h1>" : `${live && !s.winner ? '<span class="elo">ÉLŐ MÉRKŐZÉS</span>' : `<span class="elo nyugi">${s.winner || sets.length ? "BEFEJEZETT" : "NEM INDULT EL"}</span>`}<span>Asztal 1 · ${single ? formatText(live) || "Egyéni meccs" : "Csapatmeccs"}</span>`;
   $("beall").hidden = !canEdit || !live || !!review;
   $("ora").hidden = !!review;
   tick();
@@ -70,9 +71,10 @@ function renderScore(live, s, n, wins, single) {
       <span class="nm">${esc(n[w])}${home(n[w], team(w) === n[w] ? "" : team(w))}</span>
       <span class="szam"><b class="${fresh === w ? "uj" : ""}">${running ? s.cur[w === "h" ? 0 : 1] : s.wins[w]}</b></span>${serve}</${tag}>`;
   };
-  const mid = running ? `<span>${done.length + 1}. szett</span><b>${s.wins.h} – ${s.wins.a}</b>${done.length ? `<small>(${done.map((q) => res(...q)).join(", ")})</small>` : ""}` : `<span>${s.winner ? "Végeredmény" : "nyert szett"}</span>`;
-  const event = { set: "Vége a szettnek. Térfélcsere.", ends: "Döntő szett, 5 pont: térfélcsere." }[s.event], P = live?.points ?? [];
-  const row = (w, i) => `<tr class="${SIDE[w]}"><th scope="row"><span>${flag(n[w])}${esc(n[w])}</span></th>${[0, 1, 2, 3, 4].map((k) => { const q = s.sets[k], cur = running && k === done.length; return `<td class="${cur ? "most" : q ? "" : "ures"} ${q && !cur && q[i] > q[1 - i] ? "nyert" : ""}">${q ? q[i] : cur ? 0 : "–"}</td>`; }).join("")}</tr>`;
+  const mid = running ? `<span>${done.length + 1}. szett</span><b>${s.wins.h} – ${s.wins.a}</b>${done.length && done.length < 5 ? `<small>(${done.map((q) => `<span>${res(...q)}</span>`).join(", ")})</small>` : ""}` : `<span>${s.winner ? "Végeredmény" : "nyert szett"}</span>`;
+  const { need, half } = format(live ?? undefined), cols = Array.from({ length: 2 * need - 1 }, (_, k) => k);
+  const event = { set: "Vége a szettnek. Térfélcsere.", ends: `${need > 1 ? "Döntő szett, " : ""}${half} pont: térfélcsere.` }[s.event], P = live?.points ?? [];
+  const row = (w, i) => `<tr class="${SIDE[w]}"><th scope="row"><span>${flag(n[w])}${esc(n[w])}</span></th>${cols.map((k) => { const q = s.sets[k], cur = running && k === done.length; return `<td class="${cur ? "most" : q ? "" : "ures"} ${q && !cur && q[i] > q[1 - i] ? "nyert" : ""}">${q ? q[i] : cur ? 0 : "–"}</td>`; }).join("")}</tr>`;
   const wait = canEdit ? pending(live) : [], p = wait[0];
   $("top").innerHTML = `<h1 class="rejtett">${esc(n.h)} – ${esc(n.a)}</h1>
     <section class="allas ${s.winner ? "zart" : ""}" aria-label="Állás">${side("h")}${side("a")}<div class="kozep">${mid}</div></section>
@@ -81,7 +83,7 @@ function renderScore(live, s, n, wins, single) {
     <div role="status">${event ? `<div class="uzenet">${event}</div>` : info ? `<div class="uzenet">${esc(info)}</div>` : ""}</div>${alerts()}
     ${p ? `<section class="panel varakozo" aria-label="Jóváhagyásra vár"><p><b>${wait.length} pont vár jóváhagyásra</b>${question(live, p, n)}</p><div class="sor">${p.ask || p.weak ? "" : `<button class="btn" data-op="fix" data-i="${p.i}" data-w="${p.w}" ${off()}>${ico("pipa")}Jó így</button>`}<a class="btn fo" href="#${id}/jovahagyas">Megnézem</a></div></section>` : ""}
     ${s.extra ? `<div class="uzenet figy">${s.extra} pont a mérkőzés vége után szerepel, ezek nem számítanak. A pontlistában törölhetők.</div>` : ""}
-    ${live || s.sets.length ? `<section class="panel tabla"><table class="adat szettek"><tr><th scope="col">Szettek</th>${[1, 2, 3, 4, 5].map((k) => `<th scope="col">${k}</th>`).join("")}</tr>${row("h", 0)}${row("a", 1)}</table></section>` : ""}
+    ${live || s.sets.length ? `<section class="panel tabla"><table class="adat szettek"><tr><th scope="col">Szettek</th>${cols.map((k) => `<th scope="col">${k + 1}</th>`).join("")}</tr>${row("h", 0)}${row("a", 1)}</table></section>` : ""}
     ${single ? "" : `<p class="csapat">${esc(round.home)} <b aria-label="Csapateredmény">${wins.filter((w) => w.h === 3).length} – ${wins.filter((w) => w.a === 3).length}</b> ${esc(round.away)}<span class="apro">${round.no ? esc(round.no) + ". forduló, " : ""}${label(key)}</span></p>
     <nav class="valaszto" aria-label="Mérkőzés választása">${MATCHES.map((m, i) => `<button data-pick="${m.key}" aria-pressed="${m.key === key}" aria-label="${label(m.key)}">${m.key}<small>${holder(m.key).sets.length ? res(wins[i].h, wins[i].a) : "–"}</small></button>`).join("")}</nav>`}`;
 }
@@ -145,12 +147,14 @@ function renderRest(live, s, sets, n) {
 }
 function renderSettings(live, n) {
   if (!live) return;
+  const now = format(live), group = (title, name, opts) => `<div class="valasz" role="group" aria-label="${title}"><span>${title}</span>${opts.map((v) => `<button class="btn ${v === now[name] ? "on" : ""}" data-op="start" data-${name}="${v}" aria-pressed="${v === now[name]}" ${off()}>${v}</button>`).join("")}</div>`;
   const f = other(live.first), l = other(live.left), mine = active?.round === id && active.match === key;
   $("beallitas").innerHTML = `<div class="panel" style="border:0;padding:0"><h2>Beállítások</h2>${camLine()}
     ${mine ? "" : `<button class="btn" data-follow ${off()}>A kamera ezt a mérkőzést figyelje</button>`}
     <a class="btn" href="/kamera.html">${ico("kamera")}Ez a telefon legyen a kamera</a>
     <button class="btn" data-op="start" data-first="${f}" ${off()}>${esc(n[f])} adogatott először</button>
     <button class="btn" data-op="start" data-left="${l}" ${off()}>${esc(n[l])} kezdett bal oldalon</button>
+    ${round.source === "single" ? group("Nyert szettig", "need", NEEDS) + group("Egy szett, pontig", "to", POINTS) : ""}
     <form method="dialog"><button class="btn fo" style="width:100%">Kész</button></form></div>`;
 }
 // eltelt idő: egyéni meccsnél az indítástól, csapatmeccsnél az első ponttól; befejezett meccsnél megáll
@@ -176,14 +180,14 @@ document.addEventListener("click", (e) => {
   if ("all" in d) { showAll = true; return render(); }
   if ("replay" in d) return clip?.replay();
   // a szett a szabály szerint magától zárul, kézzel nem lehet korábban lezárni: a gomb megmondja, hol tart
-  if ("setend" in d) { const s = score(round.live[key]), [x, y] = s.cur, most = Math.max(x, y), left = Math.max(11 - most, 2 - Math.abs(x - y)); info = s.event === "set" ? "" : `A szett 11 pontnál, legalább két pont különbséggel magától lezárul. Most ${res(x, y)}, ${x === y ? "még legalább" : "a vezetőnek még"} ${left} pont kell.`; return render(); }
+  if ("setend" in d) { const s = score(round.live[key]), [x, y] = s.cur, { to } = format(round.live[key]), most = Math.max(x, y), left = Math.max(to - most, 2 - Math.abs(x - y)); info = s.event === "set" ? "" : `A szett ${to} pontnál, legalább két pont különbséggel magától lezárul. Most ${res(x, y)}, ${x === y ? "még legalább" : "a vezetőnek még"} ${left} pont kell.`; return render(); }
   if (d.firstPick) { pick.first = d.firstPick; return render(); }
   if (d.leftPick) { pick.left = d.leftPick; return render(); }
   if ("begin" in d) return act(() => pongo.live(id, { op: "start", match: key, ...pick }));
   if ("follow" in d) return act(() => pongo.send("POST", "/api/active", { round: id, match: key }));
   if (!d.op) return;
   // n: ennyi pontot látott, aki koppintott. Ha közben más is írt, a szerver elutasítja, így nem lesz dupla pont.
-  act(() => pongo.live(id, { op: d.op, match: key, w: d.w ?? null, first: d.first, left: d.left, rally: d.rally, i: d.i && +d.i, n: round.live?.[key]?.points.length, src: "tap" }));
+  act(() => pongo.live(id, { op: d.op, match: key, w: d.w ?? null, first: d.first, left: d.left, need: d.need && +d.need, to: d.to && +d.to, rally: d.rally, i: d.i && +d.i, n: round.live?.[key]?.points.length, src: "tap" }));
 });
 // a labdamenetek adatai nincsenek az élő csatornán, csak akkor kérjük le őket, ha új érkezett
 async function load() {
