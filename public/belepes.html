@@ -18,9 +18,9 @@ button{font:inherit;font-weight:600;padding:12px;border:0;border-radius:10px;bac
 a{color:inherit}
 </style></head><body>
 <form id="f">
-  <h1>Belépés szerkesztői kóddal</h1>
-  <p>A kód a pontozáshoz és a fordulók felviteléhez kell. Nézni kód nélkül is lehet.</p>
-  <label>Szerkesztői kód<input id="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required></label>
+  <h1>Belépés</h1>
+  <p>Nyisd meg a kapott linket, az magától beléptet. Ha itt kell belépned (például a kezdőképernyőre tett appban), illeszd be ide. Nézni belépés nélkül is lehet.</p>
+  <label>Belépő link<input id="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required></label>
   <p id="err" role="alert"></p>
   <button>Belépés</button>
   <a href="/">Vissza a meccsnaplóhoz</a>
@@ -28,7 +28,7 @@ a{color:inherit}
 <script src="/js/store.js"></script>
 <script>
 const go = (code) => pongo.login(code).then(() => location.replace(sessionStorage.getItem("pongo-next") === "kamera" ? "/kamera.html" : "/"), (e) => { document.getElementById("err").textContent = "Nem sikerült: " + e.code + "."; });
-document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); go(document.getElementById("code").value.trim()); });
+document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); go(document.getElementById("code").value.trim().split("#").pop()); });
 // belepes.html#kod: a csapattársnak elküldhető belépő link, a kód a # miatt nem kerül a szerver naplójába
 if (location.hash.length > 1) { const c = location.hash.slice(1); history.replaceState(null, "", location.pathname); go(c); }
 </script>

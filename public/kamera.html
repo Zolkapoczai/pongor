@@ -30,15 +30,21 @@ button:disabled{opacity:.5}
 #chip i{width:10px;height:10px;border-radius:50%;background:#f0b65a}
 #chip.ok i{background:#5fcf9b}
 #chip.bad i{background:#f08a82}
+#guide{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 42px);left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#guide li{background:rgb(10 20 28/.72);border-radius:999px;padding:4px 12px;font-size:13px;border:1px solid transparent}
+#guide li.ok{border-color:#5fcf9b}
+#guide li.bad{border-color:#f0b65a;background:#5a3a06;font-weight:600}
+.small video{inset:0;margin:auto;width:240px;height:135px}
 </style></head><body>
 <video id="v" playsinline muted autoplay></video>
 <svg id="o" hidden><polygon id="poly"/></svg>
 <div id="chip" role="status" hidden><i></i><span id="chip-t"></span></div>
+<ul id="guide" aria-label="Állványsegéd" hidden></ul>
 <div class="panel start" id="p-start">
   <h1>Kamera</h1>
   <ul><li>Állvány a háló vonalában, 2-3 m-re az asztaltól, 1,5-2 m magasan, fekvő helyzetben.</li><li>Az egész asztal és mindkét játékos látsszon.</li><li>Töltő és internet legyen, a hívások kikapcsolva.</li></ul>
   <p id="err" role="alert"></p>
-  <button id="go">Kamera indítása</button><a class="btn" id="login" href="/belepes.html" hidden>Belépés kóddal</a>
+  <button id="go">Kamera indítása</button><a class="btn" id="login" href="/belepes.html" hidden>Belépés</a>
 </div>
 <div class="panel" id="p-corners" hidden><p id="hint">Húzd a négy pontot az asztallap sarkaira.</p><button id="ok">Kész, figyelj</button></div>
 <div class="panel" id="p-watch" style="justify-content:flex-end" hidden><button class="quiet" id="again">Sarkok</button></div>

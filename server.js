@@ -166,7 +166,7 @@ export function createServer({ dir, code }) {
   const codeHash = sha(code);
   const okCode = (c) => crypto.timingSafeEqual(sha(c), codeHash);
   const canEdit = (req) => okCode(/(?:^|;\s*)pongo=([^;]*)/.exec(req.headers.cookie ?? "")?.[1] ?? "");
-  const guard = (req) => { if (!canEdit(req)) throw new Fail(401, "Ehhez szerkesztői kód kell."); };
+  const guard = (req) => { if (!canEdit(req)) throw new Fail(401, "Ehhez be kell lépni."); };
 
   async function body(req, max) {
     const parts = []; let size = 0;
@@ -198,7 +198,7 @@ export function createServer({ dir, code }) {
     }
     if (route === "POST /api/login") {
       const c = (await json(req)).code;
-      if (!okCode(c)) throw new Fail(401, "Hibás kód.");
+      if (!okCode(c)) throw new Fail(401, "Hibás vagy régi belépő link.");
       const secure = req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
       res.setHeader("set-cookie", `pongo=${code}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict${secure}`);
       return { edit: true };
