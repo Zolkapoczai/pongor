@@ -27,8 +27,8 @@ export function filmInfo(round, key, rallies) {
   });
   return {
     parts,
-    title: `${h} – ${a} ${end.wins.h}:${end.wins.a} | asztalitenisz, ${round.home} – ${round.away}`.slice(0, 100),
-    description: [`${round.home} – ${round.away}, ${round.no ? round.no + ". forduló, " : ""}${key === "P" ? "páros" : key + ". mérkőzés"}`, `${round.season}, ${round.cls} ${round.group}`.trim(),
+    title: `${h} – ${a} ${end.wins.h}:${end.wins.a} | asztalitenisz${round.source === "single" ? "" : `, ${round.home} – ${round.away}`}`.slice(0, 100),
+    description: [...(round.source === "single" ? [round.date] : [`${round.home} – ${round.away}, ${round.no ? round.no + ". forduló, " : ""}${key === "P" ? "páros" : key + ". mérkőzés"}`, `${round.season}, ${round.cls} ${round.group}`.trim()]),
       `Szettek: ${end.sets.map((x) => x.join(":")).join(", ")}`, "", ...chapters].join("\n"),
   };
 }

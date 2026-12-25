@@ -50,7 +50,8 @@ A 3. szakaszhoz a szervernek https-címen kell futnia, mert az iPhone csak ott e
 
 ```
 server.js               fájlkiszolgálás, API, élő frissítés, jogosultság
-public/index.html       a Meccslap-napló, a claude.ai-függés nélkül
+public/index.html       főoldal: új meccs, kamera, felvett meccsek
+public/naplo.html       a Meccslap-napló: csapatmeccsek lapjai, tabella, kimutatások
 public/elo.html         élő pontozó és eredményjelző
 public/js/rules.js      szabálymotor, a szerver és a böngésző is ezt használja
 public/js/store.js      adatréteg a böngészőben (a claude.ai adatbázisa helyett)
@@ -184,6 +185,8 @@ iPhone (kamera.html) --labdamenet, klip--> szerver --élő csatorna--> laptop, t
 - A klip 5 Mbit/s: becslés szerint 400 MB egy mérkőzés, 4 GB egy teljes forduló. A régi klipeket a program nem törli.
 
 ## 8. Meccslapok és tabella
+
+A felhasználó döntése (2026-12-25): az app a meccsrögzítésről szól, ezért a főoldalon csak az új meccs, a kamera és a felvett meccsek vannak. Egy önálló meccshez két név elég (`public/js/single.js`), a naplóba és a tabellába nem számít bele. A lapok, a tabella és a kimutatások a Napló oldalon maradnak.
 
 - A forduló sorszáma, a dátum és a játékhely üresen hagyható, mert a papírlapokon is gyakran hiányzik. Egy csoport egy fordulójából több mérkőzés is felvihető.
 - Minden bajnokságnak (szezon, osztály, csoport) külön tabellája van. A csapatszűrő a tabellára nem hat.
