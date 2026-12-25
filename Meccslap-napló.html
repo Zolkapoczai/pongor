@@ -1,0 +1,610 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Meccslap-napló</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: kék asztal-sáv fejléc, alatta oldalváltó fülek; az összesítő és a kimutatások közös szűrősávot használnak */
+:root{
+  --bg:#f2f5f7; --surface:#ffffff; --ink:#13212c; --muted:#5a6b78; --line:#d3dce3;
+  --table:#0e4a73; --table-2:#0b3b5c; --on-table:#f4f8fb; --on-table-muted:#b5cbdb;
+  --primary:#0e4a73; --ball:#f08a24; --win:#1c7f55; --win-bg:#e2f3ea; --lose:#a8362f; --lose-bg:#fbe7e5; --warn:#a4660d; --warn-bg:#fdf0d8;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c151c; --surface:#14212b; --ink:#e5edf2; --muted:#93a5b2; --line:#273947;
+  --table:#103f60; --table-2:#0c3049; --on-table:#f4f8fb; --on-table-muted:#a9c2d4;
+  --primary:#6bb4e6; --ball:#f59a3c; --win:#5fcf9b; --win-bg:#143526; --lose:#f08a82; --lose-bg:#3b1c1a; --warn:#f0b65a; --warn-bg:#3a2c10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c151c; --surface:#14212b; --ink:#e5edf2; --muted:#93a5b2; --line:#273947;
+  --table:#103f60; --table-2:#0c3049; --on-table:#f4f8fb; --on-table-muted:#a9c2d4;
+  --primary:#6bb4e6; --ball:#f59a3c; --win:#5fcf9b; --win-bg:#143526; --lose:#f08a82; --lose-bg:#3b1c1a; --warn:#f0b65a; --warn-bg:#3a2c10; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+.num{font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ball);outline-offset:2px}
+.pg{display:flex;flex-direction:column;gap:20px;min-width:0}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--on-table-muted)}
+.label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.q{color:var(--warn);font-weight:600}
+.scroll{overflow-x:auto}
+
+/* fejléc és fülek */
+.top{background:linear-gradient(180deg,var(--table),var(--table-2));color:var(--on-table);border-radius:14px;padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(22px,4vw,30px);line-height:1.1}
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);max-width:100%}
+.tabs button{border:0;background:transparent;padding:8px 14px;font-weight:500;color:var(--muted)}
+.tabs button[aria-selected="true"],.tabs button[aria-current="page"]{background:var(--primary);color:var(--surface)}
+.nav{border-color:transparent}
+.nav button{padding:9px 16px;font-family:var(--display);font-weight:700;color:var(--ink)}
+.nav button[aria-current="page"]{color:var(--surface)}
+.ghost{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;color:var(--muted)}
+.ghost:hover:not(:disabled){color:var(--ink);border-color:var(--muted)}
+.ghost.danger{color:var(--lose);border-color:var(--lose)}
+.solid{border:0;border-radius:10px;padding:9px 18px;background:var(--primary);color:var(--surface);font-weight:600}
+.solid:disabled,.ghost:disabled{opacity:.45;cursor:not-allowed}
+.msg{font-size:13px;border-radius:8px;padding:8px 12px;background:var(--warn-bg);color:var(--warn)}
+.msg.ok{background:var(--win-bg);color:var(--win)}
+.msg.err{background:var(--lose-bg);color:var(--lose)}
+
+/* szűrők */
+.flt{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.flt label,.fld label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.flt select,.flt input,.fld input,.fld select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+
+/* összesítő */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile b{display:block;font-family:var(--display);font-size:26px;line-height:1.1}
+.tile span{font-size:12px;color:var(--muted)}
+.rcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.rc{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.rc:hover{border-color:var(--primary)}
+.rc .hd{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.rc .sc{font-family:var(--display);font-weight:700;font-size:24px}
+.rc .tm{font-size:13px;overflow-wrap:anywhere}
+.pill{font-size:11px;border-radius:999px;padding:2px 8px;font-weight:600;background:var(--warn-bg);color:var(--warn);white-space:nowrap}
+.pill.w{background:var(--win-bg);color:var(--win)}
+.pill.l{background:var(--lose-bg);color:var(--lose)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+td small{color:var(--muted);display:block}
+tr:last-child td{border-bottom:0}
+tr.me td:first-child{box-shadow:inset 3px 0 0 var(--primary)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 6px}
+.wl{display:inline-block;border-radius:6px;padding:1px 8px;background:var(--win-bg);color:var(--win);font-weight:600}
+.wl.zero{background:transparent;color:var(--muted);font-weight:400}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.chart svg{display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:var(--body)}
+.b-us{fill:var(--primary)} .b-th{fill:var(--ball)} .gl{stroke:var(--line);stroke-width:1}
+.lg{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--primary);margin-right:5px}
+.lg i.aw{background:var(--ball)}
+details.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+details.box summary{cursor:pointer;font-weight:500}
+.alrow{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}
+.alrow label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);flex:1 1 180px}
+.alrow select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.alist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.alist span{border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.alist button{border:0;background:transparent;color:var(--muted);padding:0 6px;font-size:16px;line-height:1}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.empty h3{font-size:18px}
+.empty p{margin:0;color:var(--muted);max-width:60ch}
+
+/* forduló nézet */
+.board{background:linear-gradient(180deg,var(--table),var(--table-2));color:var(--on-table);border-radius:14px;padding:18px 20px 20px;display:flex;flex-direction:column;gap:16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--on-table-muted)}
+.meta b{color:var(--on-table);font-weight:600}
+.versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px}
+.team{min-width:0}
+.team small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--on-table-muted)}
+.team h2{font-size:clamp(18px,3.6vw,30px);line-height:1.1;overflow-wrap:anywhere}
+.team.away{text-align:right}
+.final{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:700;font-size:clamp(40px,9vw,72px);line-height:1}
+.net{width:2px;align-self:stretch;background:repeating-linear-gradient(180deg,var(--on-table) 0 4px,transparent 4px 8px);opacity:.7}
+.totals{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--on-table-muted);border-top:1px solid color-mix(in srgb,var(--on-table) 22%,transparent);padding-top:12px}
+.totals b{color:var(--on-table);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.grid{display:grid;grid-template-columns:150px repeat(3,minmax(150px,1fr));min-width:620px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--line);gap:1px}
+.grid>*{background:var(--surface);padding:10px 12px;min-width:0}
+.gh{font-size:13px}
+.gh .tag,.row .tag{display:inline-block;font-family:var(--display);font-weight:700;color:var(--primary);margin-right:6px}
+.gh.corner{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:flex-end}
+.gh .sub{display:block;font-size:12px;color:var(--muted)}
+.cell{border:0;text-align:left;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;position:relative}
+.cell:hover{background:color-mix(in srgb,var(--primary) 7%,var(--surface))}
+.sets{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}
+.sets span.w{color:var(--ink)}
+.res{font-family:var(--display);font-weight:700;font-size:24px}
+.no{position:absolute;right:6px;bottom:3px;font-size:10px;color:var(--muted)}
+.dbl{display:grid;grid-template-columns:1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.dbl .cell{background:var(--surface);padding:12px 14px;grid-template-columns:1fr auto auto;gap:14px}
+.dbl .who{font-weight:500}
+.dbl .who small{display:block;color:var(--muted);font-weight:400}
+.list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--line);gap:1px}
+.row{border:0;background:var(--surface);padding:10px 14px;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left}
+.row:hover{background:color-mix(in srgb,var(--primary) 7%,var(--surface))}
+.row .n{font-family:var(--display);font-weight:700;color:var(--muted)}
+.row .names{min-width:0}
+.row .names small{display:block;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;grid-column:2/4;font-size:12px}
+.chip{border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted)}
+.edlist{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--muted)}
+.photo img{max-width:100%;border-radius:8px;border:1px solid var(--line);margin-top:10px}
+
+/* kimutatások */
+.an{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.acard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.acard h3{font-size:15px}
+.acard .d{font-size:12px;color:var(--muted);margin:2px 0 12px}
+.br{display:grid;grid-template-columns:minmax(0,118px) 1fr auto;gap:8px;align-items:center;font-size:13px;margin-bottom:7px}
+.br .lb{overflow-wrap:anywhere}
+.tr{height:10px;background:var(--bg);border-radius:5px;overflow:hidden}
+.tr i{display:block;height:100%;background:var(--primary);border-radius:5px}
+.tr i.aw{background:var(--ball)}
+.kv{display:grid;grid-template-columns:1fr auto auto;gap:6px 16px;font-size:13px}
+.kv.c4{grid-template-columns:1fr auto auto auto}
+.kv span:not(:nth-child(1)){text-align:right}
+.kv .hd{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.hl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.hl small{display:block;color:var(--muted)}
+
+/* új forduló */
+.step{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.step h2{font-size:17px}
+.step h2 span{color:var(--muted);font-weight:500;font-size:13px;margin-left:6px}
+.fld{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.fld.wide{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.sub-h{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:2px 0 -4px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center}
+.drop.over{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.drop .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.thumb{max-height:140px;max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.rev{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media (min-width:860px){.rev.has-photo{grid-template-columns:minmax(0,320px) minmax(0,1fr)}.pane{position:sticky;top:12px;align-self:start}}
+.pane img{width:100%;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.pane img.big{position:fixed;inset:0;margin:auto;max-height:96vh;max-width:96vw;width:auto;z-index:50;cursor:zoom-out;box-shadow:0 0 0 100vmax rgba(5,15,22,.75)}
+.rt{min-width:640px;font-size:13px}
+.rt th,.rt td{text-align:center;padding:6px 4px}
+.rt th:first-child,.rt td:first-child{text-align:left;min-width:150px}
+.rt td.sc{padding:4px 3px}
+.sp{display:inline-flex;align-items:center;gap:2px;padding:2px 3px;border-radius:6px;border:1px solid transparent}
+.sp input{width:38px;text-align:center;padding:5px 2px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+.sp.bad input{border-color:var(--lose);background:var(--lose-bg)}
+.sp.unsure input{border-color:var(--warn);background:var(--warn-bg)}
+.rt .mr{font-family:var(--display);font-weight:700;font-size:15px;white-space:nowrap}
+.rt .mr.ok{color:var(--win)} .rt .mr.pend{color:var(--warn)}
+.rt small{display:block;color:var(--muted)}
+.issues{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.issues li{border-radius:8px;padding:6px 10px;background:var(--warn-bg);color:var(--warn)}
+.issues li.ok{background:var(--win-bg);color:var(--win)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.chk input{margin-top:3px}
+.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+@media (max-width:520px){.versus{gap:8px}.final{gap:8px}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">ATSK Szabadidős Asztalitenisz Csapatbajnokság</div>
+      <h1>Meccslap-napló</h1>
+    </div>
+    <nav class="tabs nav" id="nav" aria-label="Oldalak">
+      <button id="nav-osszesito">Összesítő</button>
+      <button id="nav-kimutatasok">Kimutatások</button>
+      <button id="nav-uj-fordulo">Új forduló</button>
+    </nav>
+  </header>
+  <div id="status"></div>
+
+  <div id="flt-wrap"><div id="flt"></div></div>
+  <div class="pg" id="v-sum" hidden></div>
+  <div class="pg" id="v-stat" hidden></div>
+  <div class="pg" id="v-round" hidden></div>
+  <div class="pg" id="v-new" hidden></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const SINGLES=[['A','X'],['B','Y'],['C','Z'],['A','Y'],['C','X'],['B','Z'],['C','Y'],['A','Z'],['B','X']];
+const S={db:null,user:null,sample:null,assets:null,canImg:false,editable:true,rounds:[],aliases:{},loaded:false,loadErr:'',
+  flt:{season:'',group:'',team:'',from:'',to:''},teamInit:false,route:'osszesito',roundId:'',rtab:'grid',confirmDel:false,D:null,ctl:null,photoUrl:''};
+
+/* ---------- számítások ---------- */
+const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const roundId=m=>slug(`${m.season}-${m.cls}-${m.group}-${m.no}`);
+const fmtDate=s=>s?String(s).split('-').join('. ')+'.':'';
+const fmt=(x,d=1)=>Number(x).toFixed(d).replace('.',',');
+const pct=(a,b)=>a+b?a/(a+b)*100:0;
+const cn=n=>S.aliases[n]||n;
+const isNum=v=>typeof v==='number'&&Number.isFinite(v);
+function setWin(s){const h=s&&s[0],a=s&&s[1];if(!isNum(h)||!isNum(a))return 0;const hi=Math.max(h,a),lo=Math.min(h,a);return hi>=11&&hi-lo>=2?(h>a?1:-1):0}
+function setValid(s){const h=s&&s[0],a=s&&s[1];if(!isNum(h)||!isNum(a))return false;const hi=Math.max(h,a),lo=Math.min(h,a);return hi>=11&&hi-lo>=2&&(hi===11||hi-lo===2)}
+const done=s=>s&&isNum(s[0])&&isNum(s[1]);
+function matchRes(sets){let h=0,a=0,ph=0,pa=0;for(const s of sets||[]){if(!done(s))continue;const w=setWin(s);if(w>0)h++;if(w<0)a++;ph+=s[0];pa+=s[1]}
+  return{h,a,ph,pa,w:h>=3&&h>a?1:a>=3&&a>h?-1:0}}
+function homeName(r,m){if(r.sub&&r.sub.team==='home'&&+r.sub.match===m.no)return r.sub.name;return (r.hp||[])['ABC'.indexOf(m.h)]||m.h}
+function awayName(r,m){if(r.sub&&r.sub.team==='away'&&+r.sub.match===m.no)return r.sub.name;return (r.ap||[])['XYZ'.indexOf(m.a)]||m.a}
+function allMatches(r){
+  const out=[{key:'P',no:0,dbl:true,lab:'Páros',sets:(r.dbl&&r.dbl.sets)||[],hn:(r.dbl&&r.dbl.h)||[],an:(r.dbl&&r.dbl.a)||[]}];
+  (r.sg||[]).forEach((m,i)=>{const no=m.no||i+1;out.push({key:String(no),no,dbl:false,lab:no+'.',h:m.h,a:m.a,sets:m.sets||[],hn:[homeName(r,{...m,no})],an:[awayName(r,{...m,no})]})});
+  return out}
+function roundRes(r){let h=0,a=0,sh=0,sa=0,ph=0,pa=0;allMatches(r).forEach(m=>{const x=matchRes(m.sets);if(x.w>0)h++;if(x.w<0)a++;sh+=x.h;sa+=x.a;ph+=x.ph;pa+=x.pa});return{h,a,sh,sa,ph,pa}}
+const byNo=(a,b)=>String(a.season).localeCompare(String(b.season))||a.no-b.no;
+function filtered(){const f=S.flt;return S.rounds.filter(r=>(!f.season||r.season===f.season)&&(!f.group||r.group===f.group)&&(!f.team||r.home===f.team||r.away===f.team)&&(!f.from||r.no>=+f.from)&&(!f.to||r.no<=+f.to)).sort(byNo)}
+function topTeam(rs){const c={};rs.forEach(r=>{c[r.home]=(c[r.home]||0)+1;c[r.away]=(c[r.away]||0)+1});return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||''}
+const persp=()=>S.flt.team||topTeam(filtered());
+function orient(rounds,team){const out=[];rounds.forEach(r=>{const us=r.home===team?'h':r.away===team?'a':null;if(!us)return;
+  allMatches(r).forEach(m=>{const sets=(us==='h'?m.sets:m.sets.map(s=>[s[1],s[0]])).filter(done);
+    out.push({r,m,us,sets,ours:(us==='h'?m.hn:m.an),theirs:(us==='h'?m.an:m.hn),theirTeam:us==='h'?r.away:r.home})})});return out}
+function tabella(rounds){const T={};rounds.forEach(r=>{const x=roundRes(r);
+  [[r.home,x.h,x.a,x.sh,x.sa,x.ph,x.pa],[r.away,x.a,x.h,x.sa,x.sh,x.pa,x.ph]].forEach(([n,mp,mo,sw,sl,pw,pl])=>{
+    const t=T[n]||(T[n]={n,g:0,w:0,d:0,l:0,mp:0,mo:0,sw:0,sl:0,pw:0,pl:0});t.g++;t.mp+=mp;t.mo+=mo;t.sw+=sw;t.sl+=sl;t.pw+=pw;t.pl+=pl;
+    if(mp>mo)t.w++;else if(mp<mo)t.l++;else t.d++})});
+  return Object.values(T).sort((x,y)=>y.w-x.w||(y.mp-y.mo)-(x.mp-x.mo)||(y.sw-y.sl)-(x.sw-x.sl))}
+function playerStats(rounds){const P={};
+  const get=(n,t)=>{n=cn(n);return P[n]||(P[n]={n,t,w:0,l:0,sw:0,sl:0,pw:0,pl:0,dw:0,dl:0,rs:new Set()})};
+  rounds.forEach(r=>allMatches(r).forEach(m=>{const x=matchRes(m.sets);if(!m.sets.some(done))return;
+    if(m.dbl){m.hn.filter(Boolean).forEach(n=>{const p=get(n,r.home);p.rs.add(r.id);if(x.w>0)p.dw++;if(x.w<0)p.dl++});
+      m.an.filter(Boolean).forEach(n=>{const p=get(n,r.away);p.rs.add(r.id);if(x.w<0)p.dw++;if(x.w>0)p.dl++});return}
+    const p=get(m.hn[0],r.home),q=get(m.an[0],r.away);p.rs.add(r.id);q.rs.add(r.id);
+    if(x.w>0){p.w++;q.l++}if(x.w<0){q.w++;p.l++}
+    p.sw+=x.h;p.sl+=x.a;p.pw+=x.ph;p.pl+=x.pa;q.sw+=x.a;q.sl+=x.h;q.pw+=x.pa;q.pl+=x.ph}));
+  return Object.values(P).sort((x,y)=>y.w-x.w||(y.sw-y.sl)-(x.sw-x.sl)||(y.pw-y.pl)-(x.pw-x.pl))}
+function rawNames(){const s=new Set();S.rounds.forEach(r=>{(r.hp||[]).concat(r.ap||[],(r.dbl&&r.dbl.h)||[],(r.dbl&&r.dbl.a)||[],r.sub&&r.sub.name?[r.sub.name]:[]).forEach(n=>n&&s.add(n))});return [...s].sort((a,b)=>a.localeCompare(b,'hu'))}
+const isUnsure=(r,key,i)=>{const m=allMatches(r).find(x=>x.key===key);const s=m&&m.sets[i];return !!s&&(r.unsure||[]).some(u=>u.m===key&&u.i===i&&u.v&&u.v[0]===s[0]&&u.v[1]===s[1])};
+
+/* ---------- ellenőrzés mentés előtt ---------- */
+function issuesFor(D){const out=[];const rows=[{k:'Páros',sets:D.dbl.sets}].concat(D.sg.map(m=>({k:m.no+'. mérkőzés',sets:m.sets})));let pts=[0,0],decided=0;
+  rows.forEach(row=>{row.sets.forEach((s,i)=>{const h=s[0],a=s[1];
+      if((isNum(h)&&!isNum(a))||(!isNum(h)&&isNum(a)))out.push(`${row.k}, ${i+1}. szett: hiányzik az egyik pontszám.`);
+      else if(done(s)&&!setValid(s))out.push(`${row.k}, ${i+1}. szett: ${h}:${a} nem érvényes (legalább 11 pont és 2 pont különbség kell, hosszabbításban pontosan 2).`)});
+    let hw=0,aw=0,over=false;row.sets.forEach((s,i)=>{if(hw>=3||aw>=3){if(done(s))over=true;return}const w=setWin(s);if(w>0)hw++;if(w<0)aw++});
+    if(over)out.push(`${row.k}: a mérkőzés már eldőlt, mégis van további szett.`);
+    const x=matchRes(row.sets);
+    if(x.w===0)out.push(`${row.k}: nincs győztes (3 nyert szett kell, most ${x.h}:${x.a}).`);else{decided++;if(x.w>0)pts[0]++;else pts[1]++}});
+  if(decided===10&&pts[0]+pts[1]!==10)out.push('A páros és a 9 egyes együtt nem ad 10 pontot.');
+  const dh=D.decl.h===''||D.decl.h==null?null:+D.decl.h,da=D.decl.a===''||D.decl.a==null?null:+D.decl.a;
+  if(dh==null||da==null)out.push('A lapon szereplő végeredmény nincs megadva, így nincs mihez hasonlítani a kiszámolt értéket.');
+  else if(decided===10&&(dh!==pts[0]||da!==pts[1]))out.push(`A lapon ${dh}:${da} áll, a szettekből ${pts[0]}:${pts[1]} jön ki. Ellenőrizd a szettek vagy a végeredmény olvasatát.`);
+  return {out,pts,decided}}
+function metaIssues(D){const m=D.meta,o=[];
+  [['season','szezon'],['cls','osztály'],['group','csoport'],['no','forduló sorszáma'],['date','dátum'],['venue','játékhely'],['home','hazai csapat'],['away','vendég csapat']].forEach(([k,l])=>{if(!String(m[k]).trim())o.push(l)});
+  D.hp.forEach((n,i)=>{if(!n.trim())o.push('hazai '+'ABC'[i]+' játékos')});D.ap.forEach((n,i)=>{if(!n.trim())o.push('vendég '+'XYZ'[i]+' játékos')});
+  if(m.no&&!(+m.no>=1))o.push('érvényes forduló sorszám');return o}
+
+/* ---------- megjelenítő segédek ---------- */
+const setsHtml=(r,m,tag,cls)=>m.sets.filter(done).map(s=>{const i=m.sets.indexOf(s);return `<${tag} class="${cls} ${setWin(s)>0?'w':''}">${s[0]}:${s[1]}${isUnsure(r,m.key,i)?' <span class="q">?</span>':''}</${tag}>`}).join('');
+const bar=(lb,w,val,aw)=>`<div class="br"><span class="lb">${esc(lb)}</span><span class="tr"><i class="${aw?'aw':''}" style="width:${Math.max(0,Math.min(100,w))}%"></i></span><span>${val}</span></div>`;
+const acard=(t,d,body)=>`<div class="acard"><h3>${t}</h3><p class="d">${d}</p>${body}</div>`;
+function showMsg(t,k){const el=$('status');el.innerHTML=t?`<div class="msg ${k||''}">${esc(t)}</div>`:''}
+
+/* ---------- szűrősáv ---------- */
+function renderFilters(){const R=S.rounds,f=S.flt,el=$('flt');
+  if(!R.length){el.innerHTML='';return}
+  const u=a=>[...new Set(a)].filter(x=>x!=='').sort((x,y)=>String(x).localeCompare(String(y),'hu'));
+  const opts=(arr,sel,all)=>(all?`<option value="">${all}</option>`:'')+arr.map(v=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
+  el.innerHTML=`<div class="flt">
+   <label>Szezon<select id="f-season">${opts(u(R.map(r=>r.season)),f.season,'Mind')}</select></label>
+   <label>Csoport<select id="f-group">${opts(u(R.filter(r=>!f.season||r.season===f.season).map(r=>r.group)),f.group,'Mind')}</select></label>
+   <label>Csapat<select id="f-team">${opts(u(R.flatMap(r=>[r.home,r.away])),f.team,'Minden csapat')}</select></label>
+   <label>Forduló-tól<input id="f-from" type="number" min="1" inputmode="numeric" value="${esc(f.from)}"></label>
+   <label>Forduló-ig<input id="f-to" type="number" min="1" inputmode="numeric" value="${esc(f.to)}"></label>
+   <button class="ghost" id="f-reset">Szűrők törlése</button></div>`;
+  const on=(id,k)=>$(id).addEventListener('change',e=>{f[k]=e.target.value;if(k==='season'&&f.group&&!R.some(r=>r.season===f.season&&r.group===f.group))f.group='';renderFilters();renderViews()});
+  on('f-season','season');on('f-group','group');on('f-team','team');on('f-from','from');on('f-to','to');
+  $('f-reset').addEventListener('click',()=>{S.flt={season:'',group:'',team:topTeam(R),from:'',to:''};renderFilters();renderViews()})}
+
+/* ---------- összesítő ---------- */
+function emptyHtml(){return `<div class="empty"><h3>Még nincs felvitt forduló</h3><p>Az első forduló felvitele három lépés: alapadatok, a meccslap fotója, majd az ellenőrzés a fotó mellett. Fotó nélkül kézzel is mehet.</p>${S.editable?'<button class="solid" data-go="uj-fordulo">Első forduló felvitele</button>':'<p>A fordulókat a lap szerkesztője viszi fel.</p>'}</div>`}
+function renderSummary(){const el=$('v-sum');
+  if(!S.loaded){el.innerHTML='<p class="hint">Fordulók betöltése…</p>';return}
+  if(!S.rounds.length){el.innerHTML=emptyHtml();return}
+  const R=filtered(),P=persp();
+  if(!R.length){el.innerHTML='<p class="hint">A szűrőknek egyetlen forduló sem felel meg.</p>';return}
+  const mine=R.filter(r=>r.home===P||r.away===P);let w=0,d=0,l=0,mp=0,mo=0,sw=0,sl=0;
+  mine.forEach(r=>{const x=roundRes(r),us=r.home===P;const a=us?x.h:x.a,b=us?x.a:x.h;mp+=a;mo+=b;sw+=us?x.sh:x.sa;sl+=us?x.sa:x.sh;if(a>b)w++;else if(a<b)l++;else d++});
+  let h=`<div class="tiles num">
+    <div class="tile"><b>${R.length}</b><span>forduló a szűrésben</span></div>
+    ${P?`<div class="tile"><b>${w}–${d}–${l}</b><span>${esc(P)}: győzelem–döntetlen–vereség</span></div>
+    <div class="tile"><b>${mp}:${mo}</b><span>mérkőzéspont</span></div>
+    <div class="tile"><b>${sw}:${sl}</b><span>szettarány</span></div>`:''}</div>`;
+  h+=`<section><p class="label">Fordulók</p><div class="rcs num">`+R.slice().reverse().map(r=>{const x=roundRes(r);let pill='';
+    if(P&&(r.home===P||r.away===P)){const us=r.home===P,a=us?x.h:x.a,b=us?x.a:x.h;pill=a>b?'<span class="pill w">győzelem</span>':a<b?'<span class="pill l">vereség</span>':'<span class="pill">döntetlen</span>'}
+    return `<button class="rc" data-round="${esc(r.id)}"><span class="hd"><span>${esc(r.no)}. forduló${r.date?' · '+fmtDate(r.date):''}</span>${pill}</span><span class="sc">${x.h}:${x.a}</span><span class="tm">${esc(r.home)} – ${esc(r.away)}</span><span class="hint">${esc(r.season)} · ${esc(r.group)} · szettek ${x.sh}:${x.sa}</span></button>`}).join('')+`</div></section>`;
+  const T=tabella(R);
+  h+=`<section><p class="label">Tabella</p><div class="card scroll"><table class="num"><thead><tr><th>Csapat</th><th>Forduló</th><th>Gy–D–V</th><th>Mérkőzéspont</th><th>Szett</th><th>Pont</th></tr></thead><tbody>`+
+    T.map(t=>`<tr class="${t.n===P?'me':''}"><td>${esc(t.n)}</td><td>${t.g}</td><td><span class="wl ${t.w?'':'zero'}">${t.w}–${t.d}–${t.l}</span></td><td>${t.mp}:${t.mo}</td><td>${t.sw}:${t.sl}</td><td>${t.pw}:${t.pl}</td></tr>`).join('')+
+    `</tbody></table></div><p class="hint" style="margin-top:6px">A sorrend a megnyert fordulók, majd a mérkőzéspont-különbség szerint áll. A bajnokság saját pontozását nem ismerem, ezért nem számolok táblázatpontot.</p></section>`;
+  const cr=mine.map(r=>{const x=roundRes(r),us=r.home===P;return{no:r.no,us:us?x.h:x.a,th:us?x.a:x.h}});
+  if(cr.length){const W=Math.max(320,cr.length*56+56),H=190,top=14,bot=26,ch=H-top-bot,mx=10,Y=v=>top+ch-v/mx*ch;
+    h+=`<section><p class="label">Forma: ${esc(P)}</p><div class="chart scroll"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Fordulónkénti mérkőzéspontok">`+
+      [0,5,10].map(v=>`<line class="gl" x1="30" x2="${W-6}" y1="${Y(v)}" y2="${Y(v)}"/><text x="24" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('')+
+      cr.map((c,i)=>{const x0=40+i*56;return `<rect class="b-us" x="${x0}" y="${Y(c.us)}" width="18" height="${Math.max(0,top+ch-Y(c.us))}" rx="3"/><rect class="b-th" x="${x0+20}" y="${Y(c.th)}" width="18" height="${Math.max(0,top+ch-Y(c.th))}" rx="3"/><text x="${x0+19}" y="${H-8}" text-anchor="middle">${esc(c.no)}.</text>`}).join('')+
+      `</svg><div class="lg"><span><i></i>${esc(P)}</span><span><i class="aw"></i>Ellenfél</span></div></div></section>`}
+  const ps=playerStats(R);
+  h+=`<section><p class="label">Játékosok</p><div class="card scroll"><table class="num"><thead><tr><th>Játékos</th><th>Fordulók</th><th>Egyes gy–v</th><th>Szett</th><th>Pont</th><th>Páros gy–v</th></tr></thead><tbody>`+
+    ps.map(p=>`<tr><td>${esc(p.n)}<small>${esc(p.t)}</small></td><td>${p.rs.size}</td><td><span class="wl ${p.w?'':'zero'}">${p.w}–${p.l}</span></td><td>${p.sw}:${p.sl}</td><td>${p.pw}:${p.pl}</td><td>${p.dw||p.dl?p.dw+'–'+p.dl:'–'}</td></tr>`).join('')+`</tbody></table></div></section>`;
+  const names=rawNames(),als=Object.entries(S.aliases);
+  h+=`<details class="box"><summary>Névegyesítés (${als.length} szabály)</summary><p class="hint" style="margin-top:8px">Ha ugyanaz a játékos több névvel szerepel, az egyik név a másikhoz kerül, és a statisztikák együtt számolnak. A fordulók adatai nem változnak.</p>`+
+    (S.editable?`<div class="alrow"><label>Ez a név<select id="al-from">${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select></label><label>legyen ugyanaz, mint<select id="al-to">${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select></label><button class="solid" id="al-add">Egyesít</button></div>`:'')+
+    `<div class="alist">${als.map(([a,b])=>`<span>${esc(a)} → ${esc(b)}${S.editable?`<button data-alias-del="${esc(a)}" aria-label="Szabály törlése">×</button>`:''}</span>`).join('')}</div></details>`;
+  el.innerHTML=h;
+  const add=$('al-add');if(add)add.addEventListener('click',async()=>{const a=$('al-from').value,b=$('al-to').value;if(!a||!b||a===b){showMsg('Két különböző nevet válassz.','err');return}
+    const map={...S.aliases};Object.keys(map).forEach(k=>{if(map[k]===a)map[k]=b});map[a]=map[b]&&map[b]!==a?map[b]:b;await writeAliases(map)})}
+async function writeAliases(map){try{await S.db.doc('meta/aliases').set({map});showMsg('Névegyesítés mentve.','ok')}catch(e){showMsg('A névegyesítés mentése nem sikerült: '+(e&&e.code||'hiba'),'err')}}
+
+/* ---------- kimutatások ---------- */
+function renderStats(){const el=$('v-stat');
+  if(!S.loaded){el.innerHTML='<p class="hint">Fordulók betöltése…</p>';return}
+  if(!S.rounds.length){el.innerHTML=emptyHtml();return}
+  const R=filtered(),P=persp(),AM=orient(R,P);
+  if(!AM.length){el.innerHTML='<p class="hint">A szűrőknek egyetlen forduló sem felel meg.</p>';return}
+  let sw=0,sl=0,ph=0,pa=0,mw=0,ml_=0;AM.forEach(x=>{const r=matchRes(x.sets);sw+=r.h;sl+=r.a;ph+=r.ph;pa+=r.pa;if(r.w>0)mw++;if(r.w<0)ml_++});
+  const AS=[];AM.forEach(x=>x.sets.forEach((s,i)=>{if(setWin(s))AS.push({x,s,i,d:Math.abs(s[0]-s[1])})}));
+  const n=AS.length||1,fmtL=x=>`${x.m.dbl?'Páros':x.m.no+'.'} ${esc(x.ours.map(a=>a.split(' ')[0]).join('/'))} – ${esc(x.theirs.map(a=>a.split(' ')[0]).join('/'))} (${esc(x.r.no)}. ford.)`;
+  const rr=AM.length?[...new Set(AM.map(x=>x.r.id))].length:0;
+  let o='';
+  o+=acard('Csapatmutatók',`${esc(P)} összesített teljesítménye ${rr} fordulón.`,
+    `<div class="kv"><span></span><span class="hd">${esc(P)}</span><span class="hd">Ellenfelek</span>
+     <span>Megnyert mérkőzés</span><span>${mw}</span><span>${ml_}</span>
+     <span>Szettnyerési arány</span><span>${fmt(pct(sw,sl))}%</span><span>${fmt(pct(sl,sw))}%</span>
+     <span>Pontnyerési arány</span><span>${fmt(pct(ph,pa))}%</span><span>${fmt(pct(pa,ph))}%</span>
+     <span>Átlag pont szettenként</span><span>${fmt(ph/n)}</span><span>${fmt(pa/n)}</span></div>`);
+  const oc={};AM.forEach(x=>{const r=matchRes(x.sets);if(r.w){const k=r.w>0?`${r.h}:${r.a}`:`${r.h}:${r.a}`;oc[k]=(oc[k]||0)+1}});
+  const keys=['3:0','3:1','3:2','2:3','1:3','0:3'],tot=Math.max(1,mw+ml_);
+  o+=acard('Mérkőzések kimenetele',`A ${esc(P)} szemszögéből: hány mérkőzés ért véget így.`,keys.map(k=>bar(k,(oc[k]||0)/tot*100,(oc[k]||0)+' db',k[0]<k[2])).join(''));
+  const bk=[['2 pont',d=>d===2],['3–4 pont',d=>d>=3&&d<=4],['5–7 pont',d=>d>=5&&d<=7],['8+ pont',d=>d>=8]];
+  o+=acard('Szettek szorossága',`A ${AS.length} lejátszott szett megoszlása a pontkülönbség szerint.`,bk.map(([l,f])=>{const c=AS.filter(x=>f(x.d)).length;return bar(l,c/n*100,c+' db')}).join(''));
+  const md=AM.map(x=>{const r=matchRes(x.sets);return{x,d:r.ph-r.pa}}).sort((a,b)=>Math.abs(a.d)-Math.abs(b.d)),mx=Math.max(1,...md.map(a=>Math.abs(a.d)));
+  o+=acard('Mérkőzések pontkülönbsége',`A 10 legszorosabb mérkőzés a ${esc(P)} szemszögéből${md.length>10?` (összesen ${md.length})`:''}.`,md.slice(0,10).map(a=>bar(fmtL(a.x).replace(/&amp;/g,'&'),Math.abs(a.d)/mx*100,(a.d>0?'+':'')+a.d,a.d<0)).join(''));
+  let sb=`<div class="kv c4"><span class="hd">Szett</span><span class="hd">db</span><span class="hd">${esc(P.split(' ')[0])}</span><span class="hd">Ellenfél</span>`;
+  for(let i=0;i<5;i++){const g=AS.filter(x=>x.i===i);if(!g.length)continue;sb+=`<span>${i+1}. szett</span><span>${g.length}</span><span>${fmt(g.reduce((a,x)=>a+x.s[0],0)/g.length)}</span><span>${fmt(g.reduce((a,x)=>a+x.s[1],0)/g.length)}</span>`}
+  o+=acard('Lefolyás szettenként','Átlagos pontszám a mérkőzések 1–5. szettjében.',sb+'</div>');
+  const ps=playerStats(R).filter(p=>p.pw+p.pl>0).sort((a,b)=>pct(b.pw,b.pl)-pct(a.pw,a.pl)).slice(0,12);
+  o+=acard('Pontnyerési arány játékosonként','Az egyesekben megnyert labdamenetek aránya (legfeljebb 12 játékos).',ps.map(p=>bar(p.n,pct(p.pw,p.pl),fmt(pct(p.pw,p.pl))+'%',p.t!==P)).join('')+`<div class="lg"><span><i></i>${esc(P)}</span><span><i class="aw"></i>Ellenfelek</span></div>`);
+  const opp=playerStats(R).filter(p=>p.t!==P&&p.sw+p.sl>0).sort((a,b)=>b.pw/(b.sw+b.sl)-a.pw/(a.sw+a.sl)).slice(0,8);
+  const best={};AM.forEach(x=>{if(x.m.dbl)return;const k=cn(x.theirs[0]);x.sets.forEach(s=>{best[k]=Math.max(best[k]||0,s[1])})});
+  o+=acard('Ellenfelek ellenállása','Átlagosan szerzett pont szettenként (egyes), zárójelben a legjobb szettjük.',opp.map(p=>bar(p.n,p.pw/(p.sw+p.sl)/11*100,`${fmt(p.pw/(p.sw+p.sl))} (${best[p.n]||0})`,true)).join('')||'<p class="hint">Még nincs adat.</p>');
+  if(AS.length){const by=f=>AS.reduce((a,x)=>f(x,a)?x:a),tight=by((x,a)=>x.d<a.d||(x.d===a.d&&x.s[0]+x.s[1]>a.s[0]+a.s[1])),wide=by((x,a)=>x.d>a.d);
+    const tot=AM.map(x=>({x,t:matchRes(x.sets).ph+matchRes(x.sets).pa})),long=tot.reduce((a,b)=>b.t>a.t?b:a),short=tot.reduce((a,b)=>b.t<a.t?b:a);
+    o+=acard('Kiemelések','A szűrt fordulók szélső értékei.',`<ul class="hl"><li>Legszorosabb szett: <b>${tight.s[0]}:${tight.s[1]}</b><small>${fmtL(tight.x)}, ${tight.i+1}. szett</small></li>
+      <li>Legsimább szett: <b>${wide.s[0]}:${wide.s[1]}</b><small>${fmtL(wide.x)}, ${wide.i+1}. szett</small></li>
+      <li>Leghosszabb mérkőzés: <b>${long.t} labdamenet</b><small>${fmtL(long.x)}</small></li>
+      <li>Legrövidebb mérkőzés: <b>${short.t} labdamenet</b><small>${fmtL(short.x)}</small></li></ul>`)}
+  el.innerHTML=`<div class="an num">${o}</div>`}
+
+/* ---------- forduló nézet ---------- */
+function renderRound(){const el=$('v-round'),r=S.rounds.find(x=>x.id===S.roundId);
+  if(!r){el.innerHTML=S.loaded?'<p class="hint">Ez a forduló nem található. <button class="ghost" data-go="osszesito">Vissza az összesítőre</button></p>':'<p class="hint">Betöltés…</p>';return}
+  const x=roundRes(r),M=allMatches(r);let fh=0,fa=0;M.forEach(m=>{const t=matchRes(m.sets);if(t.w>0)fh++;if(t.w<0)fa++});
+  const ed=S.editable;
+  let h=`<div class="bar"><button class="ghost" data-go="osszesito">← Összesítő</button><span style="display:flex;gap:8px;flex-wrap:wrap">${ed?`<button class="ghost" data-edit="${esc(r.id)}">Szerkesztés</button>`+(S.confirmDel?`<button class="ghost danger" id="del-yes">Biztosan törlöm</button><button class="ghost" id="del-no">Mégse</button>`:`<button class="ghost danger" id="del-ask">Törlés</button>`):''}</span></div>`;
+  h+=`<section class="board"><div class="meta"><span>Osztály <b>${esc(r.cls)}</b></span><span>Csoport <b>${esc(r.group)}</b></span><span>Forduló <b>${esc(r.no)}.</b></span><span>Szezon <b>${esc(r.season)}</b></span><span>Dátum <b>${r.date?fmtDate(r.date):'nincs megadva'}</b></span><span>Játékhely <b>${r.venue?esc(r.venue):'nincs megadva'}</b></span></div>
+    <div class="versus"><div class="team"><small>Hazai</small><h2>${esc(r.home)}</h2></div><div class="final num"><span>${fh}</span><span class="net"></span><span>${fa}</span></div><div class="team away"><small>Vendég</small><h2>${esc(r.away)}</h2></div></div>
+    <div class="totals num"><span>Szettek <b>${x.sh}:${x.sa}</b></span><span>Labdamenetek <b>${x.ph}:${x.pa}</b></span>${r.decl&&r.decl.h!==''&&r.decl.h!=null?`<span>A lapon <b>${esc(r.decl.h)}:${esc(r.decl.a)}</b></span>`:''}${r.sub&&r.sub.name?`<span>Csere <b>${esc(r.sub.name)}</b> (${r.sub.team==='home'?'hazai':'vendég'}, ${esc(r.sub.match)}. mérkőzés)</span>`:''}</div></section>`;
+  h+=`<div class="bar"><div class="tabs" role="tablist"><button id="rt-grid" aria-selected="${S.rtab==='grid'}">Rács</button><button id="rt-order" aria-selected="${S.rtab==='order'}">Játéksorrend</button></div></div>
+    <p class="hint">Kattints egy mérkőzésre a szerkesztéséhez. A <span class="q">?</span> jel bizonytalan olvasatot jelöl.</p>`;
+  if(S.rtab==='grid'){
+    const d=M[0],rd=matchRes(d.sets);
+    h+=`<section><p class="label">Páros</p><div class="dbl"><button class="cell" data-edit="${esc(r.id)}" data-m="P"><span class="who">${esc(d.hn.join(' – '))}<small>${esc(d.an.join(' – '))}</small></span><span class="sets num">${setsHtml(r,d,'span','')}</span><span class="res num">${rd.h}:${rd.a}</span></button></div>
+    <p class="label" style="margin-top:18px">Egyes</p><div class="scroll"><div class="grid">`;
+    h+=`<div class="gh corner">Hazai ↓ · Vendég →</div>`+'XYZ'.split('').map((k,i)=>`<div class="gh"><span class="tag">${k}</span>${esc(r.ap[i])}</div>`).join('');
+    'ABC'.split('').forEach((hk,hi)=>{h+=`<div class="gh"><span class="tag">${hk}</span>${esc(r.hp[hi])}</div>`;
+      'XYZ'.split('').forEach(ak=>{const m=M.find(q=>!q.dbl&&q.h===hk&&q.a===ak);if(!m){h+='<div></div>';return}const t=matchRes(m.sets);
+        h+=`<button class="cell" data-edit="${esc(r.id)}" data-m="${m.key}"><span class="sets num">${setsHtml(r,m,'span','')||'–'}${m.hn[0]!==r.hp[hi]||m.an[0]!==r.ap['XYZ'.indexOf(ak)]?`<span class="hint">${esc(m.hn[0])} / ${esc(m.an[0])}</span>`:''}</span><span class="res num">${t.h}:${t.a}</span><span class="no">${m.no}.</span></button>`})});
+    h+=`</div></div></section>`}
+  else{h+=`<div class="list">`+M.map(m=>{const t=matchRes(m.sets);return `<button class="row" data-edit="${esc(r.id)}" data-m="${m.key}"><span class="n">${m.dbl?'P':m.no+'.'}</span><span class="names">${m.dbl?'':`<span class="tag">${m.h}–${m.a}</span>`}${esc(m.hn.join(' – '))}<small>${esc(m.an.join(' – '))}</small></span><span class="res num">${t.h}:${t.a}</span><span class="chips num">${setsHtml(r,m,'span','chip')}${t.w?'':'<span class="pill">lezáratlan</span>'}</span></button>`}).join('')+`</div>`}
+  if(r.edits&&r.edits.length)h+=`<details class="box"><summary>Kézi javítások a fotóhoz képest (${r.edits.length})</summary><ul class="edlist">${r.edits.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></details>`;
+  if(r.notes)h+=`<details class="box"><summary>Megjegyzés</summary><p class="hint" style="margin-top:8px">${esc(r.notes)}</p></details>`;
+  if(r.photoId)h+=`<details class="box photo"><summary>A meccslap fotója</summary><img src="/_blob/${esc(r.photoId)}" alt="Meccslap fotó"></details>`;
+  el.innerHTML=h;
+  const g=(id,f)=>{const b=$(id);if(b)b.addEventListener('click',f)};
+  g('rt-grid',()=>{S.rtab='grid';renderRound()});g('rt-order',()=>{S.rtab='order';renderRound()});
+  g('del-ask',()=>{S.confirmDel=true;renderRound()});g('del-no',()=>{S.confirmDel=false;renderRound()});
+  g('del-yes',async()=>{try{await S.db.doc('rounds/'+r.id).delete();S.confirmDel=false;showMsg('A forduló törölve.','ok');go('osszesito')}catch(e){showMsg('A törlés nem sikerült: '+(e&&e.code||'hiba'),'err')}})}
+
+/* ---------- új forduló / szerkesztés ---------- */
+function latest(){return S.rounds.slice().sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||''))||byNo(b,a))[0]}
+function newDraft(){const l=latest();
+  return{meta:{season:l?l.season:'',cls:l?l.cls:'',group:l?l.group:'',no:l?String(+l.no+1):'',date:'',venue:'',home:l?l.home:'',away:l?l.away:''},
+    hp:l?l.hp.slice():['','',''],ap:l?l.ap.slice():['','',''],sub:{team:'',name:'',match:''},
+    dbl:{h:['',''],a:['',''],sets:[]},sg:SINGLES.map(([h,a],i)=>({h,a,no:i+1,sets:[]})),decl:{h:'',a:''},unsure:[],photo:null,photoId:'',source:'manual',snap:null,notes:'',stage:1,editing:null,edits:[],ack:false,focus:null}}
+function draftFrom(r){const D=newDraft();D.meta={season:r.season,cls:r.cls,group:r.group,no:String(r.no),date:r.date||'',venue:r.venue||'',home:r.home,away:r.away};
+  D.hp=r.hp.slice();D.ap=r.ap.slice();D.sub=r.sub?{team:r.sub.team,name:r.sub.name,match:String(r.sub.match)}:{team:'',name:'',match:''};
+  D.dbl={h:(r.dbl.h||['','']).slice(),a:(r.dbl.a||['','']).slice(),sets:clone(r.dbl.sets||[])};
+  D.sg=r.sg.map(m=>({h:m.h,a:m.a,no:m.no,sets:clone(m.sets||[])}));D.decl={h:r.decl&&r.decl.h!=null?r.decl.h:'',a:r.decl&&r.decl.a!=null?r.decl.a:''};
+  D.unsure=clone(r.unsure||[]);D.photoId=r.photoId||'';D.source=r.source||'manual';D.notes=r.notes||'';D.edits=(r.edits||[]).slice();D.stage=3;D.editing=r.id;return D}
+const getSets=(D,mi)=>mi===0?D.dbl.sets:D.sg[mi-1].sets;
+function mlabel(D,mi){if(mi===0)return `<b>Páros</b><small>${esc(D.dbl.h.join(' – ')||'hazai')} / ${esc(D.dbl.a.join(' – ')||'vendég')}</small>`;
+  const m=D.sg[mi-1],hn=D.hp['ABC'.indexOf(m.h)]||m.h,an=D.ap['XYZ'.indexOf(m.a)]||m.a;
+  const sh=D.sub.name&&+D.sub.match===m.no;return `<b>${m.no}. mérkőzés</b><small>${esc(sh&&D.sub.team==='home'?D.sub.name:hn)} – ${esc(sh&&D.sub.team==='away'?D.sub.name:an)}</small>`}
+function renderNew(){const D=S.D,el=$('v-new');
+  if(!S.editable){el.innerHTML='<div class="empty"><h3>Csak megtekintés</h3><p>Ebben a nézetben nincs jogosultságod fordulót felvinni vagy szerkeszteni.</p></div>';return}
+  const m=D.meta,v=(k)=>esc(m[k]);
+  const f=(id,l,val,type,extra)=>`<label>${l}<input id="${id}" type="${type||'text'}" value="${esc(val)}" ${extra||''}></label>`;
+  let h=`<section class="step"><h2>1. Alapadatok<span>${D.editing?'szerkesztés':'minden mező kötelező'}</span></h2>
+   <div class="fld">${f('m-season','Szezon',m.season,'text','placeholder="2026/2027"')}${f('m-cls','Osztály',m.cls)}${f('m-group','Csoport',m.group,'text','placeholder="C/2"')}${f('m-no','Forduló sorszáma',m.no,'number','min="1" inputmode="numeric"')}${f('m-date','Dátum',m.date,'date')}${f('m-venue','Játékhely',m.venue)}</div>
+   <div class="fld wide">${f('m-home','Hazai csapat',m.home)}${f('m-away','Vendég csapat',m.away)}</div>
+   <p class="sub-h">Hazai játékosok</p><div class="fld">${['A','B','C'].map((k,i)=>f('hp'+i,k+' játékos',D.hp[i])).join('')}</div>
+   <p class="sub-h">Vendég játékosok</p><div class="fld">${['X','Y','Z'].map((k,i)=>f('ap'+i,k+' játékos',D.ap[i])).join('')}</div>
+   <p class="sub-h">Cserejátékos (ha volt)</p><div class="fld"><label>Csapat<select id="sub-team"><option value="">Nem volt csere</option><option value="home" ${D.sub.team==='home'?'selected':''}>Hazai</option><option value="away" ${D.sub.team==='away'?'selected':''}>Vendég</option></select></label>${f('sub-name','Neve',D.sub.name)}${f('sub-match','Hanyadik egyes mérkőzésen',D.sub.match,'number','min="1" max="9" inputmode="numeric"')}</div>
+   <div id="m-warn"></div></section>`;
+  h+=`<section class="step" id="step2"><h2>2. A meccslap fotója<span>nem kötelező, kézzel is mehet</span></h2>
+   <div class="drop" id="drop"><span id="drop-t">Húzd ide a fotót, vagy válaszd ki.</span><div class="btns"><button class="ghost" id="pick">Fotó kiválasztása</button><button class="ghost" id="cam">Fotó készítése</button></div>
+   <input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><input id="filecam" type="file" accept="image/*" capture="environment" hidden><img id="thumb" class="thumb" alt="" hidden></div>
+   <div id="rd-state"></div>
+   <div class="actions"><button class="ghost" id="manual">Kézi bevitel fotó nélkül</button><button class="ghost" id="stop" hidden>Megállít</button><button class="solid" id="read" disabled>Kiolvasás a fotóból</button></div></section>`;
+  h+=`<section class="step" id="step3" ${D.stage<3?'hidden':''}></section>`;
+  el.innerHTML=h;wireNew();refreshStep1();refreshPhoto();if(D.stage>=3)renderReview()}
+function wireNew(){const D=S.D,m=D.meta;
+  [['m-season','season'],['m-cls','cls'],['m-group','group'],['m-no','no'],['m-date','date'],['m-venue','venue'],['m-home','home'],['m-away','away']].forEach(([id,k])=>$(id).addEventListener('input',e=>{m[k]=e.target.value;refreshStep1()}));
+  [0,1,2].forEach(i=>{$('hp'+i).addEventListener('input',e=>{D.hp[i]=e.target.value;refreshStep1();updReview()});$('ap'+i).addEventListener('input',e=>{D.ap[i]=e.target.value;refreshStep1();updReview()})});
+  $('sub-team').addEventListener('change',e=>{D.sub.team=e.target.value;updReview()});$('sub-name').addEventListener('input',e=>{D.sub.name=e.target.value;updReview()});$('sub-match').addEventListener('input',e=>{D.sub.match=e.target.value;updReview()});
+  const pickFile=f=>{if(!f)return;if(!/^image\//.test(f.type)){setRd('A fájl nem kép. JPG, PNG, WebP vagy GIF kell.','err');return}D.photo=f;D.source='photo';refreshPhoto();if(D.stage>=3)renderReview()};
+  $('pick').addEventListener('click',()=>$('file').click());$('cam').addEventListener('click',()=>$('filecam').click());
+  $('file').addEventListener('change',e=>pickFile(e.target.files[0]));$('filecam').addEventListener('change',e=>pickFile(e.target.files[0]));
+  const dz=$('drop');['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+  ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
+  dz.addEventListener('drop',e=>pickFile(e.dataTransfer.files[0]));
+  $('read').addEventListener('click',doRead);$('stop').addEventListener('click',()=>S.ctl&&S.ctl.abort());
+  $('manual').addEventListener('click',()=>{D.stage=3;D.source=D.photo?'photo':'manual';$('step3').hidden=false;renderReview();$('step3').scrollIntoView({behavior:'smooth',block:'start'})})}
+function refreshStep1(){const D=S.D,miss=metaIssues(D);
+  const dup=S.rounds.find(r=>r.id===roundId(D.meta)&&r.id!==D.editing);
+  $('m-warn').innerHTML=(miss.length?`<p class="hint">Hiányzik: ${esc(miss.join(', '))}.</p>`:'')+(dup?`<div class="msg">Már van ilyen forduló (${esc(D.meta.no)}. forduló, ${esc(D.meta.group)}). Mentéskor felülírja azt.</div>`:'');
+  const ok=!miss.length;$('read').disabled=!(ok&&D.photo&&S.sample&&S.canImg&&!S.ctl);$('manual').disabled=!ok;if(D.stage>=3)updReview()}
+function refreshPhoto(){const D=S.D,t=$('thumb');if(S.photoUrl){URL.revokeObjectURL(S.photoUrl);S.photoUrl=''}
+  if(D.photo){S.photoUrl=URL.createObjectURL(D.photo);t.src=S.photoUrl;t.hidden=false;$('drop-t').textContent=D.photo.name||'Fotó kiválasztva'}else{t.hidden=true;$('drop-t').textContent='Húzd ide a fotót, vagy válaszd ki.'}
+  if(!S.sample)setRd('A fotóból olvasás ebben a nézetben nem érhető el. Használd a kézi bevitelt.','');else if(!S.canImg)setRd('A képküldés ebben a nézetben nem érhető el. Használd a kézi bevitelt.','');
+  refreshStep1()}
+function setRd(t,k){const e=$('rd-state');if(e)e.innerHTML=t?`<div class="msg ${k||''}">${esc(t)}</div>`:''}
+function buildPrompt(){const D=S.D,m=D.meta;
+  return `Ez egy asztalitenisz csapatbajnoki meccslap (ATSK Szabadidős Asztalitenisz Csapatbajnokság) fotója, kézírással kitöltve. Olvasd ki belőle a pontszámokat.
+
+Ismert alapadatok (a felhasználó adta meg):
+- Hazai csapat: ${m.home}. Hazai játékosok: A = ${D.hp[0]}, B = ${D.hp[1]}, C = ${D.hp[2]}.
+- Vendég csapat: ${m.away}. Vendég játékosok: X = ${D.ap[0]}, Y = ${D.ap[1]}, Z = ${D.ap[2]}.
+${D.sub.name?`- Cserejátékos: ${D.sub.name} (${D.sub.team==='home'?'hazai':'vendég'}), a(z) ${D.sub.match}. egyes mérkőzésen.`:'- A felhasználó nem jelzett cserejátékost.'}
+
+A lap felépítése: felül a páros mérkőzés (hazai pár, vendég pár, szettek). Alatta az egyes rács: a sorok a hazai játékosok (A, B, C), az oszlopok a vendég játékosok (X, Y, Z). Minden cellában a szettek pontszáma áll egymás alatt, "hazai:vendég" formában, mellette a mérkőzés eredménye szettekben (pl. 3:0). Lent a cserejátékos és a végeredmény (hazai:vendég pont).
+
+Szabályok:
+- Ne találj ki semmit. Ami nem olvasható vagy nincs a lapon, az null legyen.
+- A 0, 6, 8 és az 1, 7, 4, 9 számjegyek könnyen összetéveszthetők. Ahol nem vagy biztos, vagy a lapon át van írva, vedd fel az "unsure" listába, és írd le, mi a kétség.
+- Csak a ténylegesen lejátszott szetteket add meg (legfeljebb 5 mérkőzésenként), a sorrendjükben.
+- Ha a lapon a játékosok neve eltér a fent megadottól, írd le a "notes" mezőben.
+
+Válaszolj kizárólag egy JSON objektummal, ebben a formában:
+{"doubles":{"home":["név","név"],"away":["név","név"],"sets":[[11,1],[11,4],[12,10]]},
+ "singles":[{"row":"A","col":"X","sets":[[11,4],[11,3],[11,6]]}, ... mind a 9 cella ...],
+ "sub":{"team":"home"|"away","name":"név","match":8} vagy null,
+ "result":{"home":10,"away":0} vagy null,
+ "unsure":[{"match":"P"|"1".."9","set":2,"note":"mi a kétség"}],
+ "notes":"rövid megjegyzés vagy üres szöveg"}
+A "match" a mérkőzés sorszáma a lapon (a cella sarkában álló szám), a páros jele "P"; a "set" 1-től számozott.`}
+const ni=v=>Number.isInteger(v)&&v>=0&&v<=99?v:null;
+const cleanSets=a=>(Array.isArray(a)?a:[]).slice(0,5).map(s=>[ni(s&&s[0]),ni(s&&s[1])]).filter(s=>s[0]!==null||s[1]!==null);
+function applyRead(d){const D=S.D;
+  if(d.doubles){if(Array.isArray(d.doubles.home))D.dbl.h=[String(d.doubles.home[0]||''),String(d.doubles.home[1]||'')];if(Array.isArray(d.doubles.away))D.dbl.a=[String(d.doubles.away[0]||''),String(d.doubles.away[1]||'')];D.dbl.sets=cleanSets(d.doubles.sets)}
+  (Array.isArray(d.singles)?d.singles:[]).forEach(s=>{const m=D.sg.find(q=>q.h===String(s.row).toUpperCase()&&q.a===String(s.col).toUpperCase());if(m)m.sets=cleanSets(s.sets)});
+  if(d.sub&&d.sub.name&&!D.sub.name)D.sub={team:d.sub.team==='home'?'home':'away',name:String(d.sub.name),match:String(d.sub.match||'')};
+  if(d.result&&ni(d.result.home)!==null&&ni(d.result.away)!==null)D.decl={h:d.result.home,a:d.result.away};
+  D.unsure=[];(Array.isArray(d.unsure)?d.unsure:[]).forEach(u=>{const key=String(u.match).toUpperCase(),i=(+u.set)-1;const mi=key==='P'?0:+key;if(!(mi>=0&&mi<=9)||!(i>=0))return;const s=getSets(D,mi)[i];if(s&&done(s))D.unsure.push({m:key,i,v:[s[0],s[1]],note:String(u.note||'').slice(0,160)})});
+  D.notes=String(d.notes||'').slice(0,500);D.snap=clone({dbl:D.dbl.sets,sg:D.sg.map(m=>m.sets)});D.source='photo'}
+async function doRead(){const D=S.D;if(!S.sample||!D.photo||S.ctl)return;
+  const ctl=new AbortController();S.ctl=ctl;$('read').disabled=true;$('stop').hidden=false;setRd('Olvasás folyamatban… Kézírásnál ez akár 1–2 percig is eltarthat.','');
+  try{const d=await S.sample.json(buildPrompt(),{images:D.photo,modelTier:'complex',signal:ctl.signal,cache:false,onText:({text})=>setRd(`Olvasás folyamatban… (${text.length} karakter érkezett)`,'')});
+    applyRead(d);D.stage=3;setRd('Kész. Ellenőrizd a kiolvasást a fotó mellett, a sárga mezők bizonytalanok.','ok');$('step3').hidden=false;renderReview();$('step3').scrollIntoView({behavior:'smooth',block:'start'})}
+  catch(e){const c=e&&e.code,map={cancelled:'Megállítva.',not_granted:'Nem engedélyezted, hogy az oldal Claude-ot használjon. Kézzel is felviheted.',rate_limited:'Túl sok kérés vagy elfogyott a keret. Próbáld később, vagy vidd fel kézzel.',image_rejected:'A képet nem tudtam feldolgozni. Válassz másik fotót.',invalid_json:'A válasz nem volt feldolgozható. Próbáld újra, vagy vidd fel kézzel.',images_unavailable:'A képküldés itt nem érhető el. Használd a kézi bevitelt.',sampling_disabled:'Claude nem érhető el ennél a fióknál. Használd a kézi bevitelt.'};
+    setRd(map[c]||'A kiolvasás nem sikerült ('+(c||'hiba')+'). Próbáld újra, vagy vidd fel kézzel.',c==='cancelled'?'':'err')}
+  finally{S.ctl=null;$('stop').hidden=true;refreshStep1()}}
+function renderReview(){const D=S.D,el=$('step3');if(!el)return;
+  const photoSrc=D.photo?S.photoUrl:D.photoId?'/_blob/'+D.photoId:'';
+  let h=`<h2>3. Ellenőrzés<span>${D.source==='photo'?'a kiolvasott lap, szerkeszthető':'kézi bevitel'}</span></h2><div class="rev ${photoSrc?'has-photo':''}">`;
+  if(photoSrc)h+=`<div class="pane"><img id="rv-img" src="${esc(photoSrc)}" alt="Meccslap fotó"><p class="hint">Kattints a nagyításhoz.</p></div>`;
+  h+=`<div style="display:flex;flex-direction:column;gap:14px;min-width:0"><p class="sub-h">Páros játékosok</p><div class="fld"><label>Hazai pár 1<input id="d-h0" value="${esc(D.dbl.h[0])}"></label><label>Hazai pár 2<input id="d-h1" value="${esc(D.dbl.h[1])}"></label><label>Vendég pár 1<input id="d-a0" value="${esc(D.dbl.a[0])}"></label><label>Vendég pár 2<input id="d-a1" value="${esc(D.dbl.a[1])}"></label></div>
+   <div class="scroll"><table class="rt num"><thead><tr><th>Mérkőzés</th>${[1,2,3,4,5].map(i=>`<th>${i}. szett</th>`).join('')}<th>Eredmény</th></tr></thead><tbody>`;
+  for(let mi=0;mi<=9;mi++){const sets=getSets(D,mi),key=mi===0?'P':String(D.sg[mi-1].no);
+    h+=`<tr data-row="${mi}" ${D.focus===key?'id="rv-focus"':''}><td id="ml-${mi}">${mlabel(D,mi)}</td>`;
+    for(let si=0;si<5;si++){const s=sets[si]||[null,null];h+=`<td class="sc"><span class="sp" id="sp-${mi}-${si}"><input data-m="${mi}" data-s="${si}" data-k="0" type="number" min="0" max="99" inputmode="numeric" value="${s[0]==null?'':s[0]}" aria-label="${mi===0?'Páros':mi+'. mérkőzés'}, ${si+1}. szett, hazai"><span>:</span><input data-m="${mi}" data-s="${si}" data-k="1" type="number" min="0" max="99" inputmode="numeric" value="${s[1]==null?'':s[1]}" aria-label="${mi===0?'Páros':mi+'. mérkőzés'}, ${si+1}. szett, vendég"></span></td>`}
+    h+=`<td class="mr" id="mr-${mi}"></td></tr>`}
+  h+=`</tbody></table></div>
+   <div class="fld"><label>A lapon álló végeredmény: hazai<input id="dc-h" type="number" min="0" max="10" value="${esc(D.decl.h)}"></label><label>vendég<input id="dc-a" type="number" min="0" max="10" value="${esc(D.decl.a)}"></label><label>Megjegyzés<input id="d-notes" value="${esc(D.notes)}"></label></div>
+   <div id="chk"></div>
+   <label class="chk"><input type="checkbox" id="ack" ${D.ack?'checked':''}><span>Átnéztem a kiolvasást a lappal, a jelzett eltéréseket tudomásul veszem, mehet a mentés.</span></label>
+   <div class="actions"><span id="sv-msg" class="hint"></span><button class="ghost" id="cancel">Mégse</button><button class="solid" id="save" disabled>${D.editing?'Módosítás mentése':'Forduló mentése'}</button></div></div></div>`;
+  el.innerHTML=h;
+  const img=$('rv-img');if(img)img.addEventListener('click',()=>img.classList.toggle('big'));
+  if(!el._w){el._w=1;el.addEventListener('input',onReviewInput)}$('ack').addEventListener('change',e=>{D.ack=e.target.checked;updReview()});
+  [['d-h0',()=>D.dbl.h,0],['d-h1',()=>D.dbl.h,1],['d-a0',()=>D.dbl.a,0],['d-a1',()=>D.dbl.a,1]].forEach(([id,g,i])=>$(id).addEventListener('input',e=>{g()[i]=e.target.value;updReview()}));
+  $('dc-h').addEventListener('input',e=>{D.decl.h=e.target.value;updReview()});$('dc-a').addEventListener('input',e=>{D.decl.a=e.target.value;updReview()});$('d-notes').addEventListener('input',e=>{D.notes=e.target.value});
+  $('cancel').addEventListener('click',()=>go(D.editing?'fordulo-'+D.editing:'osszesito'));$('save').addEventListener('click',saveRound);
+  updReview();const f=$('rv-focus');if(f)f.scrollIntoView({block:'center'})}
+function onReviewInput(e){const t=e.target;if(t.dataset.m===undefined)return;const D=S.D,mi=+t.dataset.m,si=+t.dataset.s,k=+t.dataset.k,sets=getSets(D,mi);
+  while(sets.length<=si)sets.push([null,null]);const n=t.value===''?null:Math.max(0,Math.min(99,Math.floor(+t.value)));sets[si][k]=Number.isNaN(n)?null:n;
+  while(sets.length&&sets[sets.length-1][0]==null&&sets[sets.length-1][1]==null)sets.pop();updReview()}
+function updReview(){const D=S.D;if(!$('chk')||D.stage<3)return;
+  for(let mi=0;mi<=9;mi++){const sets=getSets(D,mi),key=mi===0?'P':String(D.sg[mi-1].no),x=matchRes(sets);
+    for(let si=0;si<5;si++){const s=sets[si],sp=$(`sp-${mi}-${si}`);if(!sp)continue;const bad=s&&((isNum(s[0])!==isNum(s[1]))||(done(s)&&!setValid(s)));
+      const un=s&&done(s)&&D.unsure.some(u=>u.m===key&&u.i===si&&u.v[0]===s[0]&&u.v[1]===s[1]);
+      sp.classList.toggle('bad',!!bad);sp.classList.toggle('unsure',!!un&&!bad);sp.title=un?(D.unsure.find(u=>u.m===key&&u.i===si).note||'Bizonytalan olvasat'):''}
+    const c=$('mr-'+mi);c.textContent=`${x.h}:${x.a}`;c.className='mr '+(x.w?'ok':'pend');$('ml-'+mi).innerHTML=mlabel(D,mi)}
+  const iss=issuesFor(D),mi=metaIssues(D);
+  $('chk').innerHTML=`<p class="sub-h">Automatikus ellenőrzés</p><ul class="issues">`+(iss.out.length?iss.out.map(s=>`<li>${esc(s)}</li>`).join(''):`<li class="ok">Minden szett érvényes, és a kiszámolt végeredmény (${iss.pts[0]}:${iss.pts[1]}) egyezik a lapon állóval.</li>`)+`</ul>`+(D.unsure.length?`<p class="hint" style="margin-top:6px">Sárgával jelölt bizonytalan olvasat: ${D.unsure.filter(u=>{const s=getSets(D,u.m==='P'?0:+u.m)[u.i];return s&&s[0]===u.v[0]&&s[1]===u.v[1]}).length} db.</p>`:'');
+  $('save').disabled=!(D.ack&&!mi.length&&S.editable&&!D.saving)}
+function diffEdits(D){if(!D.snap)return D.edits||[];const out=[],cur=[D.dbl.sets].concat(D.sg.map(m=>m.sets)),was=[D.snap.dbl].concat(D.snap.sg),f=s=>s&&done(s)?s[0]+':'+s[1]:'–';
+  cur.forEach((sets,mi)=>{const o=was[mi]||[],L=Math.max(sets.length,o.length);for(let i=0;i<L;i++){if(f(sets[i])!==f(o[i]))out.push(`${mi===0?'Páros':mi+'. mérkőzés'}, ${i+1}. szett: ${f(o[i])} → ${f(sets[i])}`)}});return out}
+function buildRound(D){const m=D.meta,cs=a=>(a||[]).filter(done).map(s=>[s[0],s[1]]);
+  const r={season:m.season.trim(),cls:m.cls.trim(),group:m.group.trim(),no:+m.no,date:m.date,venue:m.venue.trim(),home:m.home.trim(),away:m.away.trim(),
+    hp:D.hp.map(s=>s.trim()),ap:D.ap.map(s=>s.trim()),dbl:{h:D.dbl.h.map(s=>s.trim()),a:D.dbl.a.map(s=>s.trim()),sets:cs(D.dbl.sets)},
+    sg:D.sg.map(q=>({h:q.h,a:q.a,no:q.no,sets:cs(q.sets)})),sub:D.sub.name.trim()?{team:D.sub.team||'away',name:D.sub.name.trim(),match:+D.sub.match||0}:null,
+    decl:D.decl.h===''||D.decl.a===''?null:{h:+D.decl.h,a:+D.decl.a},source:D.source,notes:D.notes.trim(),edits:diffEdits(D),photoId:D.photoId||'',savedAt:new Date().toISOString()};
+  const rr=allMatches(r);r.unsure=D.unsure.filter(u=>{const mm=rr.find(q=>q.key===u.m);const s=mm&&mm.sets[u.i];return s&&s[0]===u.v[0]&&s[1]===u.v[1]}).map(u=>({m:u.m,i:u.i,v:u.v,note:u.note||''}));
+  return clone(r)}
+async function saveRound(){const D=S.D;if(D.saving)return;D.saving=true;$('save').disabled=true;$('sv-msg').textContent='Mentés…';
+  try{const r=buildRound(D),id=roundId(r);
+    if(D.photo&&S.assets){try{const up=await S.assets.upload(D.photo);r.photoId=up.id}catch(e){showMsg('A fotót nem sikerült eltárolni ('+(e&&e.code||'hiba')+'), a forduló fotó nélkül mentődik.','')}}
+    await S.db.doc('rounds/'+id).set(r);
+    if(D.editing&&D.editing!==id)await S.db.doc('rounds/'+D.editing).delete();
+    S.D=null;showMsg('A forduló mentve.','ok');go('fordulo-'+id)}
+  catch(e){D.saving=false;$('sv-msg').textContent='';showMsg('A mentés nem sikerült: '+(e&&e.code||'hiba')+'. Az adatok az oldalon megmaradtak, próbáld újra.','err');updReview()}}
+
+/* ---------- útvonalak ---------- */
+function go(h){if(location.hash==='#'+h)route();else location.hash=h}
+function route(){const h=(location.hash||'').replace(/^#/,'')||'osszesito';let k='osszesito';S.roundId='';
+  if(h==='kimutatasok')k='kimutatasok';else if(h==='uj-fordulo')k='uj-fordulo';else if(h.indexOf('fordulo-')===0){k='fordulo';S.roundId=h.slice(8)}
+  if(S.route==='fordulo'&&k!=='fordulo')S.confirmDel=false;
+  S.route=k;
+  $('v-sum').hidden=k!=='osszesito';$('v-stat').hidden=k!=='kimutatasok';$('v-round').hidden=k!=='fordulo';$('v-new').hidden=k!=='uj-fordulo';
+  $('flt-wrap').hidden=!(k==='osszesito'||k==='kimutatasok');
+  [['osszesito','osszesito'],['kimutatasok','kimutatasok'],['uj-fordulo','uj-fordulo'],['fordulo','osszesito']].forEach(([r,b])=>{});
+  const cur=k==='fordulo'?'osszesito':k;['osszesito','kimutatasok','uj-fordulo'].forEach(n=>{const b=$('nav-'+n);if(n===cur)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $('nav-uj-fordulo').hidden=!S.editable;
+  if(k==='uj-fordulo'){if(!S.D)S.D=newDraft();renderNew()}else if(S.D&&!S.D.editing&&!S.D.touched){/* a megkezdett piszkozat megmarad */}
+  renderViews();window.scrollTo(0,0)}
+function renderViews(){if(S.route==='osszesito')renderSummary();else if(S.route==='kimutatasok')renderStats();else if(S.route==='fordulo')renderRound()}
+document.addEventListener('click',e=>{
+  const ed=e.target.closest('[data-edit]');if(ed){const r=S.rounds.find(x=>x.id===ed.dataset.edit);if(r&&S.editable){S.D=draftFrom(r);S.D.focus=ed.dataset.m||null;go('uj-fordulo')}return}
+  const rc=e.target.closest('[data-round]');if(rc){go('fordulo-'+rc.dataset.round);return}
+  const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='uj-fordulo'&&S.D&&S.D.editing)S.D=null;go(g.dataset.go);return}
+  const ad=e.target.closest('[data-alias-del]');if(ad){const map={...S.aliases};delete map[ad.dataset.aliasDel];writeAliases(map)}});
+$('nav-osszesito').addEventListener('click',()=>go('osszesito'));$('nav-kimutatasok').addEventListener('click',()=>go('kimutatasok'));
+$('nav-uj-fordulo').addEventListener('click',()=>{if(S.D&&S.D.editing)S.D=null;go('uj-fordulo')});
+window.addEventListener('hashchange',route);
+
+/* ---------- indulás ---------- */
+function afterData(){if(!S.teamInit&&S.rounds.length){S.flt.team=topTeam(S.rounds);S.teamInit=true}
+  renderFilters();
+  if(S.route==='uj-fordulo'){if($('m-warn')&&S.D)refreshStep1()}else renderViews()}
+async function init(){route();
+  const c=window.claude;if(!c||!c.use){S.loaded=true;showMsg('A tárolás ebben a nézetben nem érhető el, a fordulók nem jelennek meg.','err');renderViews();return}
+  const timer=setTimeout(()=>{if(!S.loaded)showMsg('A fordulók betöltése tovább tart a szokásosnál. Ha nem jelennek meg, ellenőrizd a kapcsolatot.','')},10000);
+  const get=n=>c.use(n).catch(()=>null);
+  const [db,user,sample,assets]=await Promise.all([get('db'),get('user'),get('sample'),get('assets')]);
+  S.db=db;S.user=user;S.sample=sample;S.assets=assets;
+  S.editable=user&&typeof user.canEdit==='function'?!!user.canEdit():true;
+  if(sample&&sample.limits){try{const l=await sample.limits();S.canImg=!!(l&&l.images)}catch(e){S.canImg=false}}
+  $('nav-uj-fordulo').hidden=!S.editable;
+  if(!db){clearTimeout(timer);S.loaded=true;showMsg('A tartós tárolás ebben a nézetben nem érhető el, a fordulók nem jelennek meg.','err');renderViews();return}
+  db.collection('rounds').onSnapshot(snap=>{clearTimeout(timer);S.rounds=snap.docs.map(d=>({...d.data(),id:d.id}));S.loaded=true;if(!snap.metadata.fromCache||S.rounds.length)showMsg('','');afterData()},
+    err=>{clearTimeout(timer);S.loaded=true;S.loadErr=err&&err.code||'hiba';showMsg('A fordulók betöltése nem sikerült ('+S.loadErr+').','err');renderViews()});
+  db.doc('meta/aliases').onSnapshot(snap=>{S.aliases=snap.exists?((snap.data()||{}).map||{}):{};afterData()},()=>{});
+  route()}
+if(window.__T)window.__T({S,allMatches,roundRes,tabella,playerStats,orient,issuesFor,metaIssues,roundId,matchRes,setValid,applyRead,newDraft,buildRound,diffEdits,renderSummary,renderStats,renderRound,renderNew,renderReview,draftFrom});
+init();
+</script>
+
+</body></html>

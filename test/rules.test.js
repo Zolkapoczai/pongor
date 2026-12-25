@@ -1,0 +1,89 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { score, names, MATCHES } from "../public/js/rules.js";
+
+// "hha" -> három pont: hazai, hazai, vendég
+const live = (s, first = "h") => ({ first, points: [...s].map((w) => ({ w })) });
+const set = (h, a) => {
+  // a vesztes pontjai előbb jönnek felváltva, hogy a szett ne érjen véget idő előtt
+  const lo = Math.min(h, a), W = h > a ? "h" : "a", L = h > a ? "a" : "h";
+  return (W + L).repeat(lo) + W.repeat(Math.max(h, a) - lo);
+};
+
+test("a szett 11 pontig tart, két pont különbséggel", () => {
+  assert.deepEqual(score(live(set(11, 9))).wins, { h: 1, a: 0 });
+  assert.deepEqual(score(live(set(11, 10))).wins, { h: 0, a: 0 });
+  assert.deepEqual(score(live(set(11, 10))).sets, [[11, 10]]);
+  assert.deepEqual(score(live(set(12, 10))).wins, { h: 1, a: 0 });
+  assert.deepEqual(score(live(set(14, 16))).wins, { h: 0, a: 1 });
+});
+
+test("két pontonként cserél az adogatás, 10:10-től pontonként", () => {
+  const who = (s, f) => score(live(s, f)).server;
+  assert.deepEqual(["", "h", "ha", "hah", "haha"].map((s) => who(s)), ["h", "h", "a", "a", "h"]);
+  const deuce = "ha".repeat(10);
+  assert.equal(who(deuce), "h");
+  assert.equal(who(deuce + "h"), "a");
+  assert.equal(who(deuce + "ha"), "h");
+  assert.equal(who("", "a"), "a");
+});
+
+test("a következő szettet az kezdi, aki előbb fogadott", () => {
+  assert.equal(score(live(set(11, 3))).server, "a");
+  assert.equal(score(live(set(11, 3) + set(11, 3))).server, "h");
+});
+
+test("térfélcsere szettenként, a döntő szettben 5 pontnál", () => {
+  assert.equal(score(live("h")).swapped, false);
+  const one = score(live(set(11, 3)));
+  assert.equal(one.swapped, true);
+  assert.equal(one.event, "set");
+  const four = set(11, 1) + set(1, 11) + set(11, 1) + set(1, 11);
+  assert.equal(score(live(four + "hhhh")).swapped, false);
+  const five = score(live(four + "hhhhh"));
+  assert.equal(five.swapped, true);
+  assert.equal(five.event, "ends");
+  assert.equal(score(live(four + "hhhhhaaaaa")).event, null);
+});
+
+test("három nyert szettnél vége, utána nincs adogató", () => {
+  const s = score(live(set(11, 5) + set(9, 11) + set(11, 5) + set(12, 10)));
+  assert.equal(s.winner, "h");
+  assert.equal(s.event, "match");
+  assert.equal(s.server, null);
+  assert.deepEqual(s.sets, [[11, 5], [9, 11], [11, 5], [12, 10]]);
+  assert.equal(s.extra, 0);
+});
+
+test("középen javított pont után minden újraszámolódik, pont nem vész el", () => {
+  const l = live(set(11, 9) + "aaa");
+  assert.deepEqual(score(l).sets, [[11, 9], [0, 3]]);
+  l.points[0].w = "a"; // 10:10 után jön a három vendégpont
+  const s = score(l);
+  assert.deepEqual(s.sets, [[10, 12], [0, 1]]);
+  assert.equal(s.sets.flat().reduce((x, y) => x + y), l.points.length);
+});
+
+test("a mérkőzés vége utáni pontok nem számítanak, de látszanak", () => {
+  const s = score(live(set(11, 0).repeat(3) + "aa"));
+  assert.equal(s.winner, "h");
+  assert.equal(s.extra, 2);
+  assert.deepEqual(s.sets, [[11, 0], [11, 0], [11, 0]]);
+});
+
+test("üres napló", () => {
+  const s = score({ first: "a", points: [] });
+  assert.deepEqual([s.sets, s.cur, s.server, s.event], [[], [0, 0], "a", null]);
+});
+
+test("játéksorrend és nevek a cserével együtt", () => {
+  assert.deepEqual(MATCHES.map((m) => m.key), ["P", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+  const r = {
+    hp: ["Első", "Második", "Harmadik"], ap: ["Iksz", "Ipszilon", "Zé"],
+    dbl: { h: ["Első", "Második"], a: ["Iksz", "Zé"] }, sub: { team: "home", name: "Csere", match: 5 },
+  };
+  assert.deepEqual(names(r, "P"), { h: ["Első", "Második"], a: ["Iksz", "Zé"] });
+  assert.deepEqual(names(r, "2"), { h: ["Második"], a: ["Ipszilon"] });
+  assert.deepEqual(names(r, "5"), { h: ["Csere"], a: ["Iksz"] });
+  assert.deepEqual(names(r, "7"), { h: ["Harmadik"], a: ["Ipszilon"] });
+});

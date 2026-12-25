@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Belépés: Meccslap-napló</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--bg:#f2f5f7;--surface:#fff;--ink:#13212c;--muted:#5a6b78;--line:#d3dce3;--primary:#0e4a73;--lose:#a8362f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0c151c;--surface:#14212b;--ink:#e5edf2;--muted:#93a5b2;--line:#273947;--primary:#6bb4e6;--lose:#f08a82;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+form{width:min(380px,100%);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:22px}
+p{margin:0;color:var(--muted);font-size:14px}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px}
+input{font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
+button{font:inherit;font-weight:600;padding:12px;border:0;border-radius:10px;background:var(--primary);color:var(--surface);cursor:pointer}
+#err{color:var(--lose)}
+a{color:inherit}
+</style></head><body>
+<form id="f">
+  <h1>Belépés szerkesztői kóddal</h1>
+  <p>A kód a pontozáshoz és a fordulók felviteléhez kell. Nézni kód nélkül is lehet.</p>
+  <label>Szerkesztői kód<input id="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required></label>
+  <p id="err" role="alert"></p>
+  <button>Belépés</button>
+  <a href="/">Vissza a meccsnaplóhoz</a>
+</form>
+<script src="/js/store.js"></script>
+<script>
+const go = (code) => pongo.login(code).then(() => location.replace("/"), (e) => { document.getElementById("err").textContent = "Nem sikerült: " + e.code + "."; });
+document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); go(document.getElementById("code").value.trim()); });
+// belepes.html#kod: a csapattársnak elküldhető belépő link, a kód a # miatt nem kerül a szerver naplójába
+if (location.hash.length > 1) { const c = location.hash.slice(1); history.replaceState(null, "", location.pathname); go(c); }
+</script>
+</body></html>

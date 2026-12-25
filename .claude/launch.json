@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "pongo", "runtimeExecutable": "node", "runtimeArgs": ["server.js"], "port": 8080 },
+    { "name": "pongo-teszt", "runtimeExecutable": "node", "runtimeArgs": ["--env-file=test/teszt.env", "server.js"], "port": 8099 }
+  ]
+}

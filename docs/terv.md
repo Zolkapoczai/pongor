@@ -1,0 +1,141 @@
+# Pongo: részletes terv
+
+Dátum: 2026-12-25. Állapot: az 1. szakasz kész, a 2. szakasz a próbafelvételre vár. Repó: https://github.com/Zolkapoczai/pongor (privát).
+
+## 1. Cél
+
+Az állványra tett iPhone figyeli az asztalt, minden labdamenet után eldönti, kié a pont, és azonnal tölti az online csapatmeccslapot (1 páros + 9 egyes). A lapot bárki megnyithatja a saját telefonján, a csapattárs onnan javít. A meccsből statisztika készül: sebesség, pattanások, labdamenetek hossza, adogatás és fogadás, ütéstípus.
+
+**Miért:** a meccslap és a statisztika írogatás nélkül készüljön el.
+
+**Mikor lenne kudarc, ha technikailag működik is:** ha a javítgatás több munka, mint a papír, vagy ha a gép észrevétlenül rossz eredményt ír a lapra.
+
+## 2. Eldöntött dolgok
+
+| Döntés | Ki döntött |
+|---|---|
+| Az alap a meglévő Meccslap-napló | felhasználó |
+| Az állványos telefon csak kamera, senki nem áll mellette | felhasználó |
+| A telefon élőben elemez és tölti az online lapot | felhasználó |
+| A telefon iPhone 15 vagy újabb | felhasználó |
+| Webapp, amit a főképernyőre lehet telepíteni, nem App Store-os app | javaslat: natív iOS-apphoz Mac kell, ez Windowson is fejleszthető |
+| A labdakövetés alapja a pingpong-vision (MIT), a szükséges fájlok átmásolásával | javaslat, a felhasználó a licenc ismeretében indította el |
+| Saját, függőség nélküli Node-szerver, fájlokba ment | javaslat: a fotóolvasáshoz és a klipekhez úgyis kell szerver |
+
+**Megfontolt másik utak:** laptopos elemzés meccs után (pontosabb, de nem élő, ezért csak kiegészítésnek marad), natív iPhone-app (több képkocka, de Mac és App Store-fiók kell hozzá; akkor vesszük elő, ha a mérés szerint a böngésző kevés).
+
+## 3. Nem cél most
+
+App Store-os kiadás, több egyesület vagy bajnokság kezelése, edzésmód, automatikus játékvezetés (adogatási hibák), időjáték (2.15), a párosban a személyenkénti adogatási sorrend kijelzése.
+
+## 4. Szakaszok
+
+| # | Szakasz | Mikor kész |
+|---|---|---|
+| 1 | **Online meccslap és élő pontozó.** A napló saját szerveren, koppintásos pontozással, minden megnyitott telefonon azonnal frissül | két böngészőben nyitva a pont mindkettőn megjelenik, a szabálymotor tesztjei zöldek |
+| 2 | **Mérés a saját teremben.** A próbafelvételeken lefut a labdakövetés, és összevetjük a kézzel felírt pontlistával | van egy szám: a pontok hány százalékát találja el |
+| 3 | **Kamera oldal.** Kalibrálás, élő pontdöntés, a pontok a meccslapra kerülnek, a bizonytalan pont jelölve | egy teljes egyes végigmegy, a telefonhoz nyúlás nélkül |
+| 4 | **Klipek és statisztika.** Pontonkénti visszanézés, sebesség, pattanástérkép, adogatás/fogadás, ütéstípus becslés jelöléssel | a kimutatások oldalon megjelennek |
+| 5 | **Kiegészítés.** Meccslap-fotó olvasása saját API-kulccsal, laptopos mélyelemzés (pörgetés) | külön döntés |
+
+A 2. szakasz kapu: ha a pontdöntés a teremben gyenge, a 3. szakasz előtt a felismerést javítjuk, nem a felületet építjük tovább.
+
+A 3. szakaszhoz a szervernek https-címen kell futnia, mert az iPhone csak ott enged kamerát. Hol fusson: **nyitott döntés**.
+
+## 5. Az 1. szakasz felépítése
+
+```
+server.js               fájlkiszolgálás, API, élő frissítés, jogosultság
+public/index.html       a Meccslap-napló, a claude.ai-függés nélkül
+public/elo.html         élő pontozó és eredményjelző
+public/js/rules.js      szabálymotor, a szerver és a böngésző is ezt használja
+public/js/store.js      adatréteg a böngészőben (a claude.ai adatbázisa helyett)
+public/belepes.html     belépés szerkesztői kóddal
+test/rules.test.js
+test/server.test.js
+data/                   fordulók, fotók, szerkesztői kód (nem kerül verziókezelésbe)
+```
+
+Az eredeti `Meccslap-napló.html` érintetlen marad.
+
+### Pontnapló
+
+A mérkőzés állását nem tároljuk, hanem a pontok listájából számoljuk. Így egy korábbi rossz pont javítása után a szettek, az adogatás és a térfélcsere is magától helyreáll.
+
+```js
+round.rev  = 7                       // minden mentésnél nő
+round.live = { "1": { first: "h",    // ki adogatott először: "h" hazai, "a" vendég
+                      points: [{ w: "h", src: "tap" | "camera", sure: true, t: "ISO idő" }] } }
+```
+
+A kulcs a mérkőzés sorszáma, a páros kulcsa `"P"`. A `sure: false` pont beleszámít az állásba, de a lapon jelölve van.
+
+### API
+
+| Kérés | Kód kell | Mit csinál |
+|---|---|---|
+| `GET /api/events` | nem | élő csatorna: először minden adat, utána csak a változás |
+| `GET /api/me` | nem | `{edit: true/false}` |
+| `POST /api/login` `{code}` | | HttpOnly süti |
+| `PUT`, `DELETE /api/docs/rounds/:id` | igen | forduló mentése, törlése; eltérő `rev` esetén 409 |
+| `PUT /api/docs/meta/aliases` | igen | névegyesítés |
+| `POST /api/rounds/:id/live` | igen | `start`, `point`, `fix`, `remove` művelet |
+| `POST /api/blobs`, `GET /_blob/:id` | igen | meccslap-fotó |
+
+A `point`, `fix` és `remove` küldi, hány pontot látott a küldő (`n`). Ha közben más is írt, a válasz 409, és nem lesz dupla pont.
+
+### Általános korlátok
+
+- Node 24, külső csomag nélkül. Teszt: `node --test`.
+- A felület nyelve magyar. A meglévő színek és betűk maradnak.
+- Szabályok: MOATSZ szabálykönyv 2024, 2.11, 2.12, 2.13. A mérkőzés 3 nyert szettig tart.
+- A szerver alapból csak a saját gépen érhető el (`127.0.0.1`), kifelé külön kell megnyitni (`HOST`).
+- A lap neveket tartalmaz: keresőből kizárva (`noindex`), a fotók és aláírások csak kóddal láthatók.
+
+### Amire külön figyelünk
+
+1. Gyenge térerőnél kétszer elküldött pont: egyszer számít.
+2. Régen megnyitott szerkesztő mentése élő meccs közben: nem írhatja felül az új pontokat.
+3. Korábbi pont javítása, amitől a szett máskor ér véget: minden újraszámolódik, egy pont sem vész el.
+4. Élő pontozás indítása olyan mérkőzésen, amelynek már van kézzel beírt eredménye: elutasítjuk.
+5. Megszakadt kapcsolat: látszik a képernyőn, és visszatéréskor a teljes állás frissül.
+
+## 6. Az 1. szakasz feladatai
+
+### 1. feladat: szabálymotor (`public/js/rules.js`, `test/rules.test.js`)
+
+Felület:
+- `score(live) -> { sets, wins: {h, a}, cur: [h, a], server: "h"|"a"|null, swapped, winner: "h"|"a"|null, event: "set"|"ends"|"match"|null, extra }`
+- `names(round, key) -> { h: string[], a: string[] }` a cserejátékossal együtt
+- `MATCHES`: a 10 mérkőzés játéksorrendben
+
+- [x] Tesztek: 11:9 lezárja a szettet, 11:10 nem, 12:10 igen; adogatás 2 pontonként cserél, 10:10-től pontonként; a 2. szettet a másik kezdi; térfélcsere szettenként és a döntő szettben 5 pontnál; 3 nyert szettnél vége; középen javított pont után újraszámol; a mérkőzés vége utáni pontok az `extra` számban látszanak
+- [x] A tesztek elbuknak, megvalósítás, a tesztek zöldek
+
+### 2. feladat: szerver (`server.js`, `test/server.test.js`)
+
+Felület: `createServer({ dir, code }) -> http.Server`
+
+- [x] Tesztek: kód nélkül írni 401; belépés után mentés és visszaolvasás újraindítás után is; elavult `rev` 409; hibás szett vagy azonosító 400; dupla `point` azonos `n`-nel 409 és egy pont marad; `start` kézi eredményen 409; kézzel átírt szett eldobja az adott mérkőzés pontnaplóját, a többit nem; fotó kód nélkül 401; `..` az útvonalban 404
+- [x] Megvalósítás, fájlírás ideiglenes fájlon át, átnevezéssel
+- [x] A tesztek zöldek
+
+### 3. feladat: a napló átállítása (`public/index.html`, `public/js/store.js`, `public/belepes.html`)
+
+- [x] Másolat az eredetiből, a `window.claude` helyett `window.pongo` (azonos hívások: `collection().onSnapshot`, `doc().set`, `doc().delete`, `upload`)
+- [x] A szerkesztő viszi magával a `rev` és `live` mezőt; a már létező fordulót nem írja felül, hanem szerkesztésre küld
+- [x] Telepíthetőség: `manifest.webmanifest`, ikonok, iPhone-os címkék
+- [x] A forduló oldalán gomb az élő pontozóhoz
+
+### 4. feladat: élő pontozó (`public/elo.html`)
+
+- [x] Mérkőzésválasztó, első adogató kiválasztása, két nagy pontgomb, visszavonás
+- [x] Kijelzés: állás, szettek, adogató, térfélcsere és szettvége üzenet, kapcsolat állapota
+- [x] Pontlista: bizonytalan pont jelölve, koppintással megfordítható vagy törölhető
+- [x] Kód nélkül ugyanez csak olvasható eredményjelző
+
+### 5. feladat: kipróbálás
+
+- [x] Két böngészőfül: az egyiken adott pont a másikon megjelenik
+- [x] Egy teljes mérkőzés végigpontozva, az eredmény a naplóban és a tabellában is jó
+- [x] Mobilméretben és sötét módban is használható

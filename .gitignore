@@ -1,0 +1,9 @@
+data/
+node_modules/
+# meccslap-fotók és kitöltött lapok: nevek és aláírások vannak rajtuk
+/* meccslap.html
+/*.jpg
+/*.jpeg
+/*.png
+*.mov
+*.mp4
