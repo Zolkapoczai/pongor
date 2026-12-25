@@ -60,6 +60,7 @@ Laptopon minden oldal egy vékony szegélyű, középre tett keretben van, a ké
 | `elemzes.html`: mérkőzés elemzése négy füllel | 04 |
 | `jatekosok.html#…`: játékosprofil öt füllel | 05 |
 | `naplo.html`: csapatmeccs napló négy füllel | 06 |
+| `kijelzo.html`: teljes képernyős, lapozós eredményjelző | nincs, a felhasználó 2026-12-25-i kérése |
 
 A `meccsek.html`, a `kamera.html`, a `belepes.html` és a többi nézet ugyanezekből az elemekből áll.
 
@@ -72,7 +73,7 @@ A főmenü négy mezője összetartozó asztal: hátrafelé szűkül, középen 
 - Ami a referenciaképen nem szerepel, de kell a működéshez (mérkőzésválasztó, függő pontok, pontlista), a képen látható rész alá kerül.
 - Nincs mintaadat az éles oldalon. Ami hiányzik, annak a helyén ez olvasható, nem kitalált szám. Kivétel a nyitóoldal példa elemzése, ahol ez ki van írva.
 - 320 képponttól 1536-ig semmi nem lóg ki, minden érinthető elem legalább 44 képpont, a szöveg kontrasztja legalább 4,5:1.
-- Aki kikapcsolta a mozgást, annak a nyitókép áll. Adattakarékos módban a videó nem töltődik le.
+- Aki kikapcsolta a mozgást, annak a nyitókép áll, és az eredményjelző lapozás nélkül vált. Adattakarékos módban a videó nem töltődik le.
 
 ## Kerülendő
 
