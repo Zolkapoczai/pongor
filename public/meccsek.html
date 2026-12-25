@@ -1,60 +1,55 @@
 <!doctype html>
 <html lang="hu"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Meccsek: Pongo</title>
-<link rel="manifest" href="/manifest.webmanifest">
+<title>Elemzés: Pongo</title>
 <link rel="icon" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-192.png">
-<meta name="theme-color" content="#D8DADA">
+<meta name="theme-color" content="#080D11">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <link rel="stylesheet" href="/arculat.css">
 <style>
-#list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:20px}
-/* egy meccs: maga az eredményjelző, bal és jobb térfél */
-.meccs{display:grid;grid-template-columns:1fr 1fr;text-decoration:none;position:relative}
-.meccs::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:repeating-linear-gradient(180deg,var(--vonal) 0 6px,var(--tinta) 6px 9px)}
-.meccs>span{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px 12px 14px;min-height:72px;min-width:0;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
-.meccs>span+span{flex-direction:row-reverse;padding:12px 14px 12px 18px;text-align:right}
-.meccs b{font:900 40px/1 var(--cim)}
-.meccs:hover>span{background:var(--tinta)}
-.meccs:hover>span+span{background:var(--citromhej)}
-.alatt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 16px;font-size:14px;color:var(--halk);min-height:44px}
-.alatt span{display:inline-flex;align-items:center;gap:8px}
-.alatt strong{color:var(--tinta)}
-.del{border:0;background:none;min-height:44px;min-width:44px;text-decoration:underline;text-underline-offset:3px;color:var(--halk)}
-.del:hover{color:var(--piros)}
-</style></head><body data-menu="meccsek">
+main{max-width:1240px}
+.lista strong{color:var(--pongo-warning);font-weight:650;font-size:13px;display:block}
+.lista .nev .avatar+.avatar{margin-left:-15px}
+.kapcs{justify-content:space-between}
+</style></head><body>
+<header class="fejlec" data-back="/"><h1>Elemzés</h1></header>
 <main>
-  <div class="fej"><h1>Meccsek</h1><div class="sor"><a class="btn" href="/naplo.html">Napló és tabella</a><a class="btn" id="team" href="/naplo.html#uj-fordulo" hidden>Új csapatmeccs</a></div></div>
+  <div class="sor kapcs"><p class="halk">Az élőben vezetett meccsek, a legfrissebb elöl.</p><a class="btn fo" id="uj" href="/#uj" hidden><i data-ico="plusz"></i>Új mérkőzés</a></div>
   <p id="none">Betöltés…</p>
-  <ul id="list"></ul>
+  <div id="tabla" hidden><div class="listafej"><span>Dátum</span><span>Játékosok</span><span>Eredmény</span><span>Státusz</span><span></span></div><ul class="lista" id="list"></ul></div>
+  <section class="osszeg" id="osszeg" aria-label="Összesítés" hidden></section>
 </main>
 <script src="/js/store.js"></script>
 <script src="/js/menu.js"></script>
 <script type="module">
 import { names } from "/js/rules.js";
 import { recorded } from "/js/single.js";
+import { allapot, avatar, day, esc, ico, res } from "/js/ui.js";
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const when = (t) => new Date(t).toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const { edit } = await pongo.me();
-$("team").hidden = !edit;
+$("uj").hidden = !edit;
 
 let list = [];
 pongo.onState((s) => {
   list = recorded(s.rounds);
-  $("none").hidden = list.length > 0;
-  $("none").innerHTML = 'Még nincs felvett meccs. <a href="/">Indíts egyet a Játék oldalon.</a>';
-  $("list").innerHTML = list.map(({ round, key, s: x, at, waiting }, i) => {
-    const n = names(round, key), live = !x.winner && s.active?.round === round.id && s.active.match === key, sets = x.sets.map((q) => q.join(":")).join(", ");
-    return `<li><a class="meccs" href="/elo.html#${esc(round.id)}" data-i="${i}"><span class="bal">${esc(n.h.join(" / "))} <b>${x.wins.h}</b></span><span class="jobb">${esc(n.a.join(" / "))} <b>${x.wins.a}</b></span></a>
-      <div class="alatt"><span>${live ? '<i class="labda"></i><strong>Most megy</strong>' : ""}${esc(when(at))}${sets ? `, ${esc(sets)}` : ""}${x.winner || live ? "" : ", félbemaradt"}${round.source === "single" ? "" : `, ${esc(round.home)} – ${esc(round.away)}`}</span>
-      ${waiting ? `<strong>${waiting} pont vár jóváhagyásra</strong>` : ""}
-      ${edit && round.source === "single" ? `<button class="del" data-del="${i}" aria-label="Törlés: ${esc(n.h[0])} – ${esc(n.a[0])}">Törlés</button>` : ""}</div></li>`;
+  $("none").hidden = list.length > 0; $("tabla").hidden = $("osszeg").hidden = !list.length;
+  $("none").innerHTML = 'Még nincs felvett meccs. <a href="/#uj">Indíts egyet a Játék oldalon.</a>';
+  const isLive = (x) => !x.s.winner && s.active?.round === x.round.id && s.active.match === x.key;
+  $("list").innerHTML = list.map((x, i) => {
+    const { round, key, s: q, at, waiting } = x, n = names(round, key), h = n.h.join(" / "), a = n.a.join(" / "), now = isLive(x), sets = q.sets.map((v) => res(...v)).join(", ");
+    const to = q.winner || !now ? `/elemzes.html#${esc(round.id)}/${key}` : `/elo.html#${esc(round.id)}`;
+    return `<li><span class="datum">${day(at)}</span><a class="nev" href="${to}" data-i="${i}">${avatar(h, "h", "kicsi")}${avatar(a, "a", "kicsi")}<span>${esc(h)} – ${esc(a)}${round.source === "single" ? "" : `<small>${esc(round.home)} – ${esc(round.away)}</small>`}</span></a>
+      <span class="ered">${q.wins.h} – ${q.wins.a}</span><span>${now ? allapot("jo", "labda", "Most megy") : q.winner ? allapot("jo", "pipa", "Elemzve") : allapot("", "ora", "Félbemaradt")}${waiting ? `<strong>${waiting} pont vár jóváhagyásra</strong>` : ""}${sets ? `<span class="apro" style="display:block">${sets}</span>` : ""}</span>
+      <span class="gombok">${round.live[key].points.some((p) => p.clip) ? `<a class="ikon lej" href="/elemzes.html#${esc(round.id)}/${key}/video" data-i="${i}" aria-label="Videó: ${esc(h)} – ${esc(a)}">${ico("indit")}</a>` : `<button class="ikon lej" disabled aria-label="Nincs videó: ${esc(h)} – ${esc(a)}">${ico("indit")}</button>`}
+      <details class="tobb"><summary class="ikon" aria-label="Műveletek: ${esc(h)} – ${esc(a)}">${ico("tobb")}</summary><div><a href="/elo.html#${esc(round.id)}" data-i="${i}">${edit && !q.winner ? "Pontozás folytatása" : "Állás"}</a><a href="/elemzes.html#${esc(round.id)}/${key}" data-i="${i}">Elemzés</a>
+      ${edit && waiting ? `<a href="/elo.html#${esc(round.id)}/jovahagyas" data-i="${i}">Pontok jóváhagyása</a>` : ""}${edit && round.source === "single" ? `<button class="hiba" data-del="${i}">Törlés</button>` : ""}</div></details></span></li>`;
   }).join("");
+  const cell = (icon, label, v, cls = "") => `<div class="${cls}">${ico(icon)}<span>${label}</span><b>${v}</b></div>`;
+  $("osszeg").innerHTML = cell("kupa", "Felvett meccs", list.length) + cell("pipa", "Befejezett", list.filter((x) => x.s.winner).length) + cell("grafikon", "Labdamenet", list.reduce((k, x) => k + x.round.live[x.key].points.length, 0)) + cell("ora", "Függő pont", list.reduce((k, x) => k + x.waiting, 0));
 });
-$("list").addEventListener("click", async (e) => {
+document.addEventListener("click", async (e) => {
   const a = e.target.closest("[data-i]"), d = e.target.closest("[data-del]");
+  document.querySelectorAll(".tobb[open]").forEach((x) => { if (!x.contains(e.target)) x.open = false; });
   if (a) sessionStorage.setItem("pongo-m-" + list[a.dataset.i].round.id, list[a.dataset.i].key); // csapatmeccsnél ez a mérkőzés nyílik meg
   if (!d) return;
   const { round } = list[d.dataset.del];

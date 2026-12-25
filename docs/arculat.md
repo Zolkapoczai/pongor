@@ -1,77 +1,70 @@
-# Pongo arculat: a tervezési parancs
+# Pongo arculat
 
-Ezt a parancsot a felhasználó kérésére írtam magamnak 2026-12-25-én, az átalakítás előtt. Új képernyőnél ez az irányadó.
+Új képernyőnél ez az irányadó. A forrása a felhasználó által 2026-12-25-én jóváhagyott tervcsomag: hat referenciakép és a hozzájuk tartozó leírás. A csomag a projekt `design/` mappájában van a felhasználó gépén, nincs verziókezelve. Ha ez a leírás és egy referenciakép eltér, a kép dönt.
 
-## A feladat
+Ez az irány leváltja a korábbi világos, „két térfél” arculatot.
 
-> Te vagy a Pongo vezető tervezője. Tervezd újra az egész alkalmazást úgy, hogy senki ne tévessze össze mással. A Pongo egy telefonnal figyeli az asztalitenisz-meccset, vezeti az állást, és a végén elmondja, min érdemes dolgozni. A használója a terem mellett áll, egy kézzel nyomkod, és két labdamenet között fél másodperce van ránézni.
->
-> Kötött: a színvilág citromsárga és szürke. A nyitóoldalon pingpongos videó megy a háttérben, rajta hero szöveg. A navigáció és a forma teljesen egyedi. A meccs végén részletes elemzés és rövid tanács jár mindkét játékosnak.
+## Irány
 
-## Az alapötlet: két térfél
+Sötét, prémium asztalitenisz-elemző felület: grafit felületek, vékony szegélyek, tömör panelek, nagy sportos számok, egyetlen élénk márkaszín.
 
-Minden képernyő egy asztal. A közepén háló, a bal térfél szürke, a jobb citromsárga. **A szín nem díszítés, hanem játékos:** akit elsőnek írtak be (egyesnél ő kezd a bal oldalon), mindenhol szürke, az ellenfele mindenhol citromsárga. Az állásnál, a grafikonon, a becsapódásoknál és a tanácsoknál is.
+**A bal oldali játékos mindenhol sárga, a jobb oldali mindenhol fehér.** Az állásnál, a táblázatban, a grafikonon, a becsapódásoknál és a tanácsoknál is. Csapatnál a saját csapat sárga, az ellenfél fehér.
 
-**Egyetlen kerek dolog van: a labda.** A labda mindig azt jelenti, ami most történik, vagy amit most meg kell nyomni: hol jársz a menüben, ki adogat, merre indul a meccs, hová pattant az ütés. Minden más szögletes, mint az asztal.
+A sárga ezen kívül csak azt jelenti: ezt nyomd meg, vagy itt vagy.
 
 ## Színek
 
+Az értékek a [public/arculat.css](../public/arculat.css) elején vannak, `--pongo-*` néven.
+
 | Név | Érték | Szerep |
 |---|---|---|
-| Citrom | `#FAE51A` | jobb térfél, felület és nem apró kiemelés |
-| Citromhéj | `#FFF7B0` | halvány citrom háttér |
-| Grafit | `#3A3D3F` | bal térfél, szöveg a citromon |
-| Tinta | `#232627` | szöveg |
-| Beton | `#D8DADA` | az oldal háttere |
-| Vonal | `#FFFFFF` | az asztal vonalai, a labda, világos felület |
+| `bg`, `bg-deep` | `#080D11`, `#030608` | az oldal és a nyitókép háttere |
+| `surface`, `-2`, `-3` | `#11181D`, `#151D22`, `#20282E` | panel, mező, gomb |
+| `border`, `border-strong` | `#354149`, `#56616A` | szegélyek |
+| `yellow`, `yellow-hot` | `#F7ED00`, `#FFF200` | márkaszín, elsődleges gomb, bal játékos |
+| `white` | `#F5F6F5` | szöveg, jobb játékos |
+| `muted` | `#A8B0B5` | másodlagos szöveg |
+| `success`, `danger`, `warning` | `#72E36A`, `#FF625A`, `#F6B94B` | állapot, mindig ikonnal vagy szöveggel együtt |
 
-Hibánál és törlésnél egy tompa piros van (`#A82A1F`), máshol nincs negyedik szín. Citrom szöveg világos háttéren tilos, mert nem olvasható.
+A fonák ütés lila (`#C3A1DC`), a nem látott szürke (`#858C91`) a kördiagramon. A hőtérkép az egyetlen hely, ahol más szín is van.
 
 ## Betű
 
-Egyetlen család, az **Archivo**, mert a szélessége is változtatható.
+Egyetlen család, az **Archivo**. A `PONGO` felirat széles, vastag és döntött. Az állás 900-as vastagságú. Minden szám egyforma széles, hogy pontadásnál ne ugráljon.
 
-- Címek és állás: vastag és széles. A pontnál a szám kinyúlik, mint a labda az ütőn.
-- Minden más: normál szélesség, egyforma széles számjegyekkel.
+## Közös elemek
 
-Eredetileg az Anybody volt a címbetű, de vastagon az „ő” ott „ó”-nak látszik, ezért kiesett.
+- **Fejléc:** vissza, jel, `PONGO`, utána a képernyő saját elemei. A `.fejlec` elemet a [menu.js](../public/js/menu.js) tölti ki, a `data-back` a vissza gomb célja.
+- **Ikonok:** vonalas SVG a `menu.js` elején. Emoji nincs.
+- **Fülek:** `.ful`, az aktív sárga. A fül a cím része (`#…/video`), ezért elküldhető és a böngésző vissza gombja is működik.
+- **Lista:** `.lista`, laptopon táblázat, telefonon tömör sor.
+- **Grafikonok:** [charts.js](../public/js/charts.js), minden értékhez tartozik szöveg is.
+- **Labdamenet videója:** [player.js](../public/js/player.js).
+- **Játékosjel:** a név kezdőbetűi, mert profilkép nincs az adatok között.
 
-Csupa nagybetűs címke, számozott díszcímke és nyíl a gombok végén nincs.
+## Képernyők
 
-## Navigáció: az asztal a menü
+| Oldal | Referencia |
+|---|---|
+| `index.html`: nyitókép, trapéz alakú asztal mint főmenü, új mérkőzés | 01 |
+| `elo.html`: élő pontozás | 02 |
+| `elo.html#…/jovahagyas`: pont jóváhagyás | 03 |
+| `elemzes.html`: mérkőzés elemzése négy füllel | 04 |
+| `jatekosok.html#…`: játékosprofil öt füllel | 05 |
+| `naplo.html`: csapatmeccs napló négy füllel | 06 |
 
-A képernyő alján egy felülnézeti asztal fekszik. A háló és a középvonal négy mezőre osztja, a négy mező a négy hely: Játék, Kamera, Meccsek, Játékosok. A labda azon a mezőn áll, ahol vagy. Ha másik mezőre lépsz, átível oda. Egy koppintás bárhová, nincs hamburger menü.
+A `meccsek.html`, a `kamera.html`, a `belepes.html` és a többi nézet ugyanezekből az elemekből áll.
 
-```
-+-----------+-----------+
-|  Játék  o |  Meccsek  |
-+-----------+-----------+
-|  Kamera   | Játékosok |
-+-----------+-----------+
-   szürke   ^   citrom
-           háló
-```
+A főmenü négy mezője összetartozó asztal: hátrafelé szűkül, középen háló van. Ötödik mezőt nem kap, a kamera ezért a nyitóoldal alján, az új mérkőzés ablakában és az élő meccs beállításaiban érhető el.
 
-## Oldalak
+## Szabályok
 
-1. **Játék (nyitóoldal).** Két videó néz egymással szembe a háló két oldalán, a bal szürkében, a jobb citromban. Rajtuk a hero szöveg, alatta a két névmező a saját térfelén, a hálón a labda az indítógomb. Lejjebb röviden, hogyan megy és mit kapsz a végén.
-2. **Élő állás.** Két hatalmas térfél, a számra koppintva jár a pont.
-3. **Meccs vége.** Ki nyert, három rövid tanács játékosonként, utána a részletes elemzés: a meccs menete, adogatás és fogadás, rövid és hosszú labdamenet, nyerő ütés és hiba, sebesség, becsapódás.
-4. **Meccsek, Játékosok, Napló, Belépés, Kamera.** Ugyanez a nyelv, kevesebb hanggal.
+- Tanács csak elég adatból születik, és mellette áll a szám, amiből jön. Ha nincs elég adat, ezt mondja.
+- Amit a kamera becsül, az „becslés” jelölést kap.
+- Nincs mintaadat az éles oldalon. Ami hiányzik, annak a helyén ez olvasható, nem kitalált szám. Kivétel a nyitóoldal példa elemzése, ahol ez ki van írva.
+- 320 képponttól 1536-ig semmi nem lóg ki, minden érinthető elem legalább 44 képpont, a szöveg kontrasztja legalább 4,5:1.
+- Aki kikapcsolta a mozgást, annak a nyitókép áll. Adattakarékos módban a videó nem töltődik le.
 
-## Szabályok az elemzéshez
+## Kerülendő
 
-- Tanács csak elég adatból születik, és mindig mellette áll a szám, amiből jön. Ha nincs elég adat, ezt mondja.
-- Rövid, kedves, konkrét: mit csinálj másképp a következő meccsen.
-- Amit a kamera becsül, az becslésként jelenik meg.
-
-## Minőség
-
-- 320 képponttól széles laptopig nem lóg ki semmi, a gombok legalább 44 képpont magasak.
-- Látható fókusz, billentyűzettel is végigjárható, a szöveg kontrasztja legalább 4,5:1.
-- Aki a rendszerében kikapcsolta a mozgást, annak áll a videó és a labda. Adattakarékos módban a videó nem töltődik le.
-- A videó néma, rövid és kicsi, és csak a nyitóoldalon van. A meccs közbeni oldalak nem lehetnek tőle lassabbak.
-
-## Amit kerülök
-
-Lekerekített, árnyékos kártyarács. Fekete háttér egyetlen neon színnel. Színátmenet dísznek. Nagybetűs címke minden cím fölött. Egy szó kiszínezve a címben. Beúszó animáció minden szakasznál.
+Fehér, irodai kinézet. Egyforma kártyák rácsa. Nagyon lekerekített, árnyékos dobozok. Színátmenet dísznek. Idegen stockfotó. Más márkaszín.

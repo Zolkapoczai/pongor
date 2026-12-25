@@ -7,7 +7,7 @@ const LONG = 5; // ennyi ütéstől hosszú egy labdamenet
 const other = (w) => (w === "h" ? "a" : "h");
 const mean = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 const pct = (n, of) => Math.round((n / of) * 100);
-const side = () => ({ receives: 0, receiveWon: 0, run: 0, tight: 0, tightWon: 0, short: 0, shortWon: 0, long: 0, longWon: 0, winners: 0, errors: 0, errorsBy: { fh: 0, bh: 0 }, early: [], late: [] });
+const side = () => ({ receives: 0, receiveWon: 0, run: 0, tight: 0, tightWon: 0, short: 0, shortWon: 0, long: 0, longWon: 0, winners: 0, errors: 0, errorsBy: { fh: 0, bh: 0 }, early: [], late: [], wonFor: [] });
 
 export function analyse(live, rallies) {
   const stats = matchStats(live, rallies), out = { h: side(), a: side() }, flow = [], run = { h: 0, a: 0 };
@@ -15,7 +15,7 @@ export function analyse(live, rallies) {
   live.points.slice(0, counted).forEach((p, i) => {
     const before = { ...live, points: live.points.slice(0, i) }, s = score(before), left = leftOf(before), w = p.w, l = other(w), after = score({ ...live, points: live.points.slice(0, i + 1) });
     const set = s.wins.h + s.wins.a, now = after.event === "set" || after.event === "match" ? after.sets[set] : after.cur;
-    flow.push({ set, lead: now[0] - now[1], score: now, w });
+    flow.push({ set, lead: now[0] - now[1], score: now, w, rally: p.rally });
     const receiver = other(s.server);
     out[receiver].receives++;
     if (w === receiver) out[receiver].receiveWon++;
@@ -26,6 +26,7 @@ export function analyse(live, rallies) {
     if (!last) return;
     const kind = r.shots.length >= LONG ? "long" : "short";
     out.h[kind]++; out.a[kind]++; out[w][kind + "Won"]++;
+    out[w].wonFor.push(r.dur); // a megnyert labdamenetek hossza
     // aki utoljára ért a labdához és övé a pont, az nyerő ütés, ha az ellenfélé, az hiba
     const hitter = last.side === "left" ? left : other(left);
     if (hitter === w) out[w].winners++;
@@ -40,7 +41,8 @@ export function analyse(live, rallies) {
 }
 
 // Minden szabálynak van legkisebb mintája: kevés adatból nem mond semmit. gap: mennyire kiugró, eszerint rangsorolunk.
-function advice(me, foe) {
+// Egy meccsre és egy játékos összesített adataira is ez fut, utóbbinál foe.run 0.
+export function advice(me, foe) {
   const tips = [], good = [];
   const rate = (list, n, of, min, low, high, weak, strong, why) => {
     if (of < min) return;

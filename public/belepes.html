@@ -3,30 +3,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Belépés: Pongo</title>
 <link rel="icon" href="/icon-192.png">
-<meta name="theme-color" content="#3A3D3F">
+<meta name="theme-color" content="#080D11">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <link rel="stylesheet" href="/arculat.css">
 <style>
-body{min-height:100svh;display:grid;align-items:center;background:linear-gradient(90deg,var(--grafit) 50%,var(--citrom) 50%)}
-form{width:min(420px,100% - 32px);margin:24px auto;background:var(--vonal);padding:26px 22px;display:flex;flex-direction:column;gap:16px}
-h1{font-size:40px}
-label{display:flex;flex-direction:column;gap:6px;font-weight:600}
-input{background:var(--beton)!important;font-size:22px;min-height:56px!important}
+body{min-height:100svh;background:linear-gradient(0deg,rgb(3 6 8/.72),rgb(3 6 8/.72)),url(/kep/hero.jpg) 72% 30%/cover var(--pongo-bg-deep)}
+.panel{width:min(430px,100% - 32px);margin:min(12svh,110px) auto 24px;padding:24px 22px;gap:16px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:650}
+input{font-size:22px;min-height:56px!important}
 #err:empty{display:none}
 </style></head><body>
-<form id="f">
+<header class="fejlec" data-back="/"></header>
+<form class="panel" id="f">
   <h1>Belépés</h1>
   <p>Írd be a kódot, vagy illeszd be a belépő linket. Nézni belépés nélkül is lehet.</p>
   <label>Kód<input id="code" type="password" inputmode="numeric" autofocus autocomplete="current-password" autocapitalize="off" spellcheck="false" required></label>
   <p id="err" class="hiba" role="alert"></p>
-  <button class="btn fo">Belépés</button>
+  <button class="btn fo" style="min-height:52px">Belépés</button>
 </form>
+<section class="panel" id="bent" hidden><h1>Be vagy lépve</h1><p>Ezen az eszközön indíthatsz meccset, pontozhatsz, javíthatsz, és elindíthatod a kamerát.</p><div class="sor"><a class="btn fo" href="/#uj">Új mérkőzés</a><a class="btn" href="/kamera.html">Kamera</a><a class="btn" href="/">Főmenü</a></div></section>
 <script src="/js/store.js"></script>
 <script src="/js/menu.js"></script>
 <script>
-const go = (code) => pongo.login(code).then(() => location.replace(sessionStorage.getItem("pongo-next") === "kamera" ? "/kamera.html" : "/"), (e) => { document.getElementById("err").textContent = "Nem sikerült: " + e.code + "."; });
+const NEXT = { kamera: "/kamera.html", uj: "/#uj" };
+const go = (code) => pongo.login(code).then(() => { const to = NEXT[sessionStorage.getItem("pongo-next")] ?? "/"; sessionStorage.removeItem("pongo-next"); location.replace(to); }, (e) => { document.getElementById("err").textContent = "Nem sikerült: " + e.code + "."; });
 document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); go(document.getElementById("code").value.trim().split("#").pop()); });
 // belepes.html#kod: a csapattársnak elküldhető belépő link, a kód a # miatt nem kerül a szerver naplójába
 if (location.hash.length > 1) { const c = location.hash.slice(1); history.replaceState(null, "", location.pathname); go(c); }
+else pongo.me().then(({ edit }) => { document.getElementById("f").hidden = edit; document.getElementById("bent").hidden = !edit; });
 </script>
 </body></html>
