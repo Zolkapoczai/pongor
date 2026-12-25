@@ -41,7 +41,7 @@ Laptopon minden oldal egy vékony szegélyű, középre tett keretben van, a ké
 ## Közös elemek
 
 - **Fejléc:** vissza, jel, `PONGO`, utána a képernyő saját elemei. A `.fejlec` elemet a [menu.js](../public/js/menu.js) tölti ki, a `data-back` a vissza gomb célja.
-- **Alkalmazásikon:** a sárga ütő szürke kerettel, mert így világos és sötét böngészőfülön is látszik. A [favicon.svg](../public/favicon.svg) a forrás, a két `icon-*.png` ugyanez sötét háttéren, telefonra.
+- **Alkalmazásikon:** fehér alapon a sárga ütő, csak a széle sötétszürke (`#3A4248`). A [favicon.svg](../public/favicon.svg) a böngészőfülé, a két `icon-*.png` ugyanez telefonra, kisebb ütővel, hogy a kerek kivágás se vágjon bele.
 - **Ikonok:** vonalas SVG a `menu.js` elején. Emoji nincs.
 - **Fülek:** `.ful`, az aktív sárga. A fül a cím része (`#…/video`), ezért elküldhető és a böngésző vissza gombja is működik.
 - **Lista:** `.lista`, laptopon táblázat, telefonon tömör sor.
