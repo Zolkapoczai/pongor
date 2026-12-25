@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { careers } from "../public/js/career.js";
+import { careers, change, index, trend } from "../public/js/career.js";
 import { singleRound } from "../public/js/single.js";
 
 const shot = (side, speed, kind = "drive") => ({ side, t: 0, kind, stroke: "fh", speed });
@@ -34,4 +34,16 @@ test("névegyesítés igen, név nélküli játékos és páros nem", () => {
 test("kamera nélkül a sebesség ismeretlen, nem nulla", () => {
   const [p] = careers([match("a", "Anna", "Béla", pts("h", 2, 10))], {});
   assert.deepEqual([p.avg, p.max, p.shots], [null, null, 0]);
+});
+
+test("teljesítmény index, változás és trend", () => {
+  const m = (at, won, points, sets, done = true) => ({ at: at + "T10:00:00.000Z", won, done, points, sets });
+  assert.equal(index([m("2026-12-10", true, [30, 60], [3, 1])]), 75); // pont 50%, szett 75%, meccs 100%
+  assert.equal(index([m("2026-12-10", false, [6, 10], [0, 0], false)]), 60, "félbemaradt meccsnél csak a pont számít");
+  assert.equal(index([]), null);
+  const win = m("2026-12-10", true, [33, 33], [3, 0]), loss = m("2026-10-10", false, [0, 33], [0, 3]);
+  assert.equal(change([win, win, win, win, win]), null, "öt meccsnél még nincs mihez mérni");
+  assert.equal(change([win, win, win, win, win, loss]), 83); // 83 az összes, 0 az utolsó öt nélkül
+  assert.deepEqual(trend([win, win, loss]).map((t) => [t.v, t.count]), [[0, 1], [100, 2]], "havonta egy pont, a régi elöl");
+  assert.equal(trend([win, { ...win }]).length, 2, "egyetlen hónapnál meccsenként egy");
 });

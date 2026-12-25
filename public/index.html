@@ -1,106 +1,129 @@
 <!doctype html>
 <html lang="hu"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pongo: te ütsz, a telefon számol</title>
-<meta name="description" content="A telefon figyeli az asztalt, vezeti az állást, és a meccs végén tanácsot ad.">
+<title>Pongo: okos elemzés, jobb játék</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<meta name="theme-color" content="#3A3D3F">
+<link rel="icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pongo">
+<meta name="theme-color" content="#030608">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <link rel="stylesheet" href="/arculat.css">
 <style>
-.hero{position:relative;min-height:100svh;background:linear-gradient(90deg,var(--grafit) 50%,var(--citrom) 50%);overflow:hidden;display:grid;grid-template-rows:1fr auto;isolation:isolate}
-.hero>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;z-index:-1}
-/* a háló a címsorig fut, lejjebb már a két szín határa a háló */
-.szoveg::before{content:"";flex:1 1 150px;width:4px;background:repeating-linear-gradient(180deg,var(--vonal) 0 9px,transparent 9px 15px)}
-.halo{position:absolute;inset:0 auto 0 50%;width:4px;margin-left:-2px;background:repeating-linear-gradient(180deg,var(--vonal) 0 9px,transparent 9px 15px);z-index:1;pointer-events:none}
-/* a szöveg kétszer van a képen, a hálónál kettévágva: így mindkét térfélen a térfélhez illő színű */
-.szoveg{grid-area:1/1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:0 16px 22px}
-.szoveg.b{color:var(--vonal);clip-path:inset(0 50% 0 0)}
-.szoveg.j{color:var(--tinta);clip-path:inset(0 0 0 50%)}
-.szoveg h1{font-size:clamp(50px,13.5vw,168px);font-weight:900;font-stretch:125%;line-height:.92;letter-spacing:-.015em;text-wrap:initial}
-.szoveg h1 span{display:block}
-@media (min-aspect-ratio:1/1){.szoveg h1{font-size:clamp(44px,min(8.2vw,16svh),150px)}.szoveg h1 span+span{display:inline}.szoveg p{max-width:60ch}}
-.szoveg p{font-size:clamp(17px,2vw,22px);font-weight:500;line-height:1.4;max-width:30ch}
-.indul{grid-row:2;display:grid;grid-template-columns:1fr 1fr;position:relative;z-index:2;padding-bottom:var(--menu)}
-.indul label{display:flex;flex-direction:column;gap:6px;font-weight:600;padding:0 14px 0 max(16px,calc(50vw - 460px));color:var(--vonal)}
-.indul label+label{padding:0 max(16px,calc(50vw - 460px)) 0 14px;color:var(--tinta);text-align:right}
-.indul input{min-height:54px;font-size:18px;color:var(--tinta)}
-.indul label+label input{text-align:right}
-.indul .hiba{grid-column:1/-1;justify-self:center;background:var(--vonal);padding:8px 14px;margin-top:10px}
-.indul .hiba:empty{display:none}
-/* az indítógomb a labda, a hálón */
-.start{grid-column:1/-1;justify-self:center;width:112px;height:112px;margin-top:14px;border-radius:50%;border:3px solid var(--tinta);background:var(--vonal);color:var(--tinta);font:900 21px/1 var(--cim);font-stretch:100%;display:grid;place-items:center;text-decoration:none;animation:pattan .9s cubic-bezier(.3,0,.7,1) both;transition:scale .12s}
-.start:active{scale:1.12 .86}
-.start:disabled{opacity:.6}
-@keyframes pattan{0%{translate:0 -90svh;animation-timing-function:cubic-bezier(.5,0,1,.6)}52%{translate:0 0;scale:1.18 .82}72%{translate:0 -46px;scale:1;animation-timing-function:cubic-bezier(.5,0,1,.6)}100%{translate:0 0}}
-.megy{position:absolute;z-index:3;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 28px);background:var(--vonal);padding:10px 16px;min-height:44px;display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600}
-.megy b{font:800 19px var(--cim);white-space:nowrap}
-.megy span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.garazs{position:relative}
-.garazs video{display:block;width:100%;height:min(56vw,560px);object-fit:cover}
-main{padding-top:36px;gap:44px}
-.lepes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:22px}
-.lepes li{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
-.lepes b{font:900 56px/.8 var(--cim);font-stretch:80%}
-.lepes strong{display:block;font-size:18px}
-.resz{display:flex;flex-direction:column;gap:18px}
-.pelda{display:flex;flex-direction:column;gap:14px}
-footer{color:var(--halk);font-size:14px;display:flex;flex-direction:column;gap:12px}
-</style></head><body data-menu="jatek">
-<section class="hero">
-  <video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1">
-    <source src="/video/utes-allo.mp4" media="(max-aspect-ratio:1/1)" type="video/mp4"><source src="/video/utes-fekvo.mp4" type="video/mp4">
-  </video>
-  <div class="szoveg b"><h1><span>Te ütsz.</span><span>A telefon</span> <span>számol.</span></h1><p>Követi a labdát, vezeti az állást, és a végén megmondja, min érdemes dolgozni.</p></div>
-  <div class="szoveg j" aria-hidden="true"><h1><span>Te ütsz.</span><span>A telefon</span> <span>számol.</span></h1><p>Követi a labdát, vezeti az állást, és a végén megmondja, min érdemes dolgozni.</p></div>
-  <a class="megy" id="live" hidden></a>
-  <form class="indul" id="new" hidden>
-    <label>Balról kezd<input id="left" list="known" maxlength="60" autocomplete="off" placeholder="Név"></label>
-    <label>Jobbról kezd<input id="right" list="known" maxlength="60" autocomplete="off" placeholder="Név"></label>
-    <p class="hiba" id="err" role="alert"></p><datalist id="known"></datalist>
-    <button class="start" id="start" aria-label="Meccs indítása">Indul</button>
-  </form>
-  <div class="indul" id="out" hidden><a class="start" href="/belepes.html">Belépés</a></div>
+.nyito{position:relative;isolation:isolate;min-height:max(100svh,640px);display:flex;flex-direction:column;overflow:hidden;background:var(--pongo-bg-deep)}
+.nyito>video{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 30%}
+.nyito::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgb(3 6 8/.86) 0,rgb(3 6 8/.5) 34%,transparent 58%),linear-gradient(0deg,rgb(3 6 8/.92) 0,rgb(3 6 8/.35) 45%,transparent 70%)}
+.nyito .fejlec{width:100%;padding-top:max(16px,env(safe-area-inset-top))}
+.nyito .jel{position:relative;align-items:flex-start;gap:14px;padding-bottom:18px}
+.nyito .jel svg{width:42px;height:42px}
+.nyito .jel b{font-size:26px}
+.nyito .jel::after{content:"TABLE TENNIS INTELLIGENCE";position:absolute;left:56px;top:29px;font-size:12px;letter-spacing:.03em;white-space:nowrap}
+.nyito .korkep{border:1px solid var(--pongo-border-strong);background:rgb(32 40 46/.9)}
+.nyito .korkep.be{border-color:var(--pongo-yellow);color:var(--pongo-yellow)}
+#csengo{position:relative}
+#csengo b{position:absolute;right:2px;top:2px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--pongo-yellow);color:var(--pongo-ink);font-size:12px;line-height:19px;text-align:center}
+.hero{width:100%;max-width:var(--pongo-content-max);margin:0 auto;padding:10px var(--pongo-side) 18px}
+.hero h1{font-size:clamp(34px,4.2vw,56px);font-weight:850;line-height:1.06;letter-spacing:-.02em}
+.hero h1 span{display:block}
+.hero p{margin-top:12px;font-size:clamp(15px,1.25vw,18px);line-height:1.45;max-width:31ch;text-shadow:0 0 9px #030608,0 1px 3px #030608}
+#live{margin-top:16px;display:inline-flex;align-items:center;gap:11px;min-height:46px;padding:6px 16px 6px 8px;border:1px solid var(--pongo-border-strong);border-radius:var(--pongo-radius-control);background:rgb(17 24 29/.92);text-decoration:none;font-weight:650;max-width:100%}
+#live b{font-size:19px;font-weight:850;white-space:nowrap}
+#live>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a főmenü: egy asztal a kamera felől nézve, négy mezővel */
+.asztal{position:relative;width:min(1040px,100% - 28px);height:clamp(268px,43svh,430px);margin:auto auto calc(66px + env(safe-area-inset-bottom))}
+.asztal a{position:absolute;width:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;text-decoration:none;background:#262D32;line-height:1.25}
+.asztal a:nth-of-type(1){left:0;top:0;height:47%;clip-path:polygon(24.4% 0,100% 0,100% 100%,12.9% 100%);padding:0 4% 0 17%;background:var(--pongo-yellow);color:var(--pongo-ink)}
+.asztal a:nth-of-type(2){right:0;top:0;height:47%;clip-path:polygon(0 0,75.6% 0,87.1% 100%,0 100%);padding:0 17% 0 4%}
+.asztal a:nth-of-type(3){left:0;bottom:0;height:53%;clip-path:polygon(12.9% 0,100% 0,100% 100%,0 100%);padding:0 4% 0 8%}
+.asztal a:nth-of-type(4){right:0;bottom:0;height:53%;clip-path:polygon(0 0,87.1% 0,100% 100%,0 100%);padding:0 8% 0 4%}
+.asztal a:hover{background:#343D44}
+.asztal a:nth-of-type(1):hover{background:#FFF85C}
+.asztal a:focus-visible{outline:0;box-shadow:inset 0 0 0 100px rgb(255 255 255/.14)}
+.asztal a:nth-of-type(1):focus-visible{box-shadow:inset 0 0 0 100px rgb(0 0 0/.16)}
+.asztal .ico{width:clamp(27px,3vw,42px);height:clamp(27px,3vw,42px);stroke-width:1.5}
+.asztal b{font-size:clamp(18px,2vw,26px);font-weight:800;letter-spacing:-.01em}
+.asztal small{font-size:clamp(12px,1.15vw,16px)}
+.asztal>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.asztal>svg path{fill:none;stroke:#F1F3F4;vector-effect:non-scaling-stroke}
+.halo{position:absolute;left:50%;top:-8%;bottom:-3%;width:11px;margin-left:-5.5px;pointer-events:none;border:1px solid #0B1014;border-bottom:15px solid #12181C;background:repeating-linear-gradient(180deg,#EEF1F2 0 2px,#8D959B 2px 4px);box-shadow:3px 0 8px rgb(0 0 0/.5)}
+.perem{position:absolute;left:0;right:0;top:100%;height:34px;margin-top:2px;background:linear-gradient(180deg,#20272C,#12171B);clip-path:polygon(0 0,100% 0,99.3% 100%,.7% 100%);display:grid;place-items:center;pointer-events:none}
+.perem b{font-size:15px;font-weight:900;font-stretch:112%;transform:skewX(-9deg);background:#12171B;padding:2px 14px}
+.lab{position:absolute;top:calc(100% + 36px);width:34px;height:60px;background:linear-gradient(90deg,#1A2025,#0C1013);pointer-events:none}
+.lab.b{left:11%}.lab.j{right:11%}
+@media (max-aspect-ratio:1/1){
+  .nyito>video{height:min(50svh,430px);object-position:60% 0;top:22px;-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
+  .nyito::before{background:linear-gradient(90deg,rgb(3 6 8/.78) 0,rgb(3 6 8/.42) 45%,transparent 66%)}
+  .nyito .fejlec{padding-bottom:0}.hero{padding-top:14px}.hero h1{font-size:clamp(28px,8.2vw,46px)}.asztal{height:clamp(268px,40svh,380px)}
+}
+@media (max-width:360px){.nyito .jel{gap:12px}.nyito .jel svg{width:38px;height:38px}.nyito .jel b{font-size:23px}.nyito .jel::after{left:50px;font-size:10px;letter-spacing:0}}
+/* a nyitóképernyő alatt */
+.lepesek{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));border:1px solid var(--pongo-border);border-radius:var(--pongo-radius-panel);background:var(--pongo-surface)}
+.lepesek li{display:flex;gap:14px;padding:16px}
+.lepesek b{font-size:30px;font-weight:900;line-height:1;color:var(--pongo-yellow)}
+.lepesek strong{display:block}
+.lepesek p{color:var(--pongo-muted)}.lepesek strong{color:var(--pongo-white)}
+main{padding-top:30px;gap:18px}
+main h2{font-size:22px}
+footer{border-top:1px solid var(--pongo-border);padding-top:16px;margin-top:8px}
+.nevek{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nevek label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:650;min-width:0;border-top:3px solid var(--pongo-player-left);padding-top:10px}
+.nevek label+label{border-top-color:var(--pongo-player-right)}
+#ujmeccs form{display:flex;flex-direction:column;gap:14px}
+#ujmeccs .fo{min-height:56px;font-size:17px}
+</style></head><body>
+<section class="nyito">
+  <video muted loop playsinline preload="none" poster="/kep/hero.jpg" aria-hidden="true" tabindex="-1"><source src="/video/hero.mp4" type="video/mp4"></video>
+  <header class="fejlec"><a class="ikon vege" id="csengo" href="/meccsek.html" aria-label="Nincs jóváhagyásra váró pont"><i data-ico="csengo"></i></a><a class="ikon korkep" id="profil" href="/belepes.html" aria-label="Belépés"><i data-ico="ember"></i></a></header>
+  <div class="hero"><h1><span>Okos elemzés.</span><span>Jobb játék.</span></h1><p>Csapatmeccsek, élő pontozás, videóelemzés és személyre szabott fejlesztési javaslatok.</p><a id="live" hidden></a></div>
+  <nav class="asztal" aria-label="Főmenü">
+    <a href="#uj" id="jatek"><i data-ico="indit"></i><b>Játék</b><small>Új mérkőzés indítása</small></a>
+    <a href="/meccsek.html"><i data-ico="grafikon"></i><b>Elemzés</b><small>Statisztikák, videó, tanácsok</small></a>
+    <a href="/naplo.html"><i data-ico="csapat"></i><b>Csapatmeccs</b><small>Napló, meccslap, eredmények</small></a>
+    <a href="/jatekosok.html"><i data-ico="jatekosok"></i><b>Játékosok</b><small>Profilok, fejlődés</small></a>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M12.2 0H87.8L100 100H0Z" stroke-width="5"/><path d="M6.45 47H93.55" stroke-width="2.5"/></svg>
+    <span class="halo"></span><span class="perem"><b>PONGO</b></span><span class="lab b"></span><span class="lab j"></span>
+  </nav>
 </section>
 <main>
-  <section class="resz"><h2>Így megy</h2>
-    <ol class="lepes">
-      <li><b>1</b><p><strong>Állítsd a telefont a háló vonalába.</strong> Állványon, két-három méterre az asztaltól. Nyisd meg rajta a Kamerát.</p></li>
-      <li><b>2</b><p><strong>Írd be a két nevet, és indulhat.</strong> A laptopon, táblagépen vagy egy másik telefonon.</p></li>
-      <li><b>3</b><p><strong>Hagyd jóvá a pontokat.</strong> Minden labdamenet után kapsz egy rövid videót és egy javaslatot. Egy koppintás.</p></li>
-    </ol></section>
+  <h2>Így megy</h2>
+  <ol class="lepesek">
+    <li><b>1</b><p><strong>Állítsd a telefont a háló vonalába.</strong> Állványon, két-három méterre az asztaltól. <a href="/kamera.html">Nyisd meg rajta a kamerát.</a></p></li>
+    <li><b>2</b><p><strong>Írd be a két nevet, és indulhat.</strong> A laptopon, táblagépen vagy egy másik telefonon.</p></li>
+    <li><b>3</b><p><strong>Hagyd jóvá a pontokat.</strong> Minden labdamenet után kapsz egy rövid videót és egy javaslatot.</p></li>
+  </ol>
+  <div><h2>A meccs végén ezt kapod</h2><p class="halk">Példa egy kitalált meccsből.</p></div>
+  <div id="sample" style="display:flex;flex-direction:column;gap:14px"></div>
+  <footer class="sor"><a class="btn" href="/kamera.html"><i data-ico="kamera"></i>Kamera</a><a class="btn" href="/naplo.html">Napló és tabella</a><a class="btn" id="team" href="/naplo.html#uj-fordulo" hidden>Új csapatmeccs</a></footer>
 </main>
-<div class="garazs"><video muted loop playsinline preload="none" poster="/video/garazs.jpg" aria-hidden="true" tabindex="-1"><source src="/video/garazs.mp4" type="video/mp4"></video><span class="halo"></span></div>
-<main>
-  <section class="resz"><div><h2>A meccs végén ezt kapod</h2><p class="halk">Példa egy kitalált meccsből.</p></div><div class="pelda" id="sample"></div></section>
-  <footer><div class="sor"><a class="btn" href="/naplo.html">Napló és tabella</a><a class="btn" id="team" href="/naplo.html#uj-fordulo" hidden>Új csapatmeccs</a></div>
-    <p>Videók: Mixkit, és Emeric Martin a Pexelsről, átszínezve.</p></footer>
-</main>
+<dialog id="ujmeccs" aria-labelledby="uj-cim"><form id="new">
+  <h2 id="uj-cim">Új mérkőzés</h2>
+  <div class="nevek"><label>Balról kezd<input id="left" list="known" maxlength="60" autocomplete="off" placeholder="Név"></label>
+    <label>Jobbról kezd<input id="right" list="known" maxlength="60" autocomplete="off" placeholder="Név"></label></div><datalist id="known"></datalist>
+  <p class="apro">Név nélkül is indítható, de a statisztika név szerint gyűlik.</p>
+  <p class="hiba" id="err" role="alert" hidden></p>
+  <button class="btn fo" id="start"><i data-ico="indit"></i>Indul</button>
+  <div class="sor"><a class="btn" href="/naplo.html#uj-fordulo">Új csapatmeccs</a><a class="btn" href="/kamera.html">Kamera</a><button class="btn" type="button" id="megse">Mégse</button></div>
+</form></dialog>
 <script src="/js/store.js"></script>
 <script src="/js/menu.js"></script>
 <script type="module">
-import { names, score } from "/js/rules.js";
-import { NAMELESS, singleId, singleRound } from "/js/single.js";
 import { analyse } from "/js/analysis.js";
 import { adviceHtml, flowHtml } from "/js/report.js";
+import { names, score } from "/js/rules.js";
 import { SAMPLE } from "/js/sample.js";
+import { NAMELESS, recorded, singleId, singleRound } from "/js/single.js";
+import { esc, res } from "/js/ui.js";
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/* ---------- videó: csak akkor töltődik, ha látszik, és ha a telefon beállításai engedik ---------- */
-const hero = document.querySelector(".hero video");
-hero.poster = innerWidth > innerHeight ? "/video/utes-fekvo.jpg" : "/video/utes-allo.jpg";
-if (!matchMedia("(prefers-reduced-motion:reduce)").matches && !navigator.connection?.saveData) {
-  const seen = new IntersectionObserver((list) => list.forEach(({ target, isIntersecting }) => (isIntersecting ? target.play().catch(() => {}) : target.pause())));
-  document.querySelectorAll("video").forEach((v) => seen.observe(v));
-}
+// a videó csak akkor töltődik, ha látszik, és ha a telefon beállításai engedik; különben a fotó marad
+const hero = document.querySelector(".nyito video");
+if (!matchMedia("(prefers-reduced-motion:reduce)").matches && !navigator.connection?.saveData) new IntersectionObserver(([e]) => (e.isIntersecting ? hero.play().catch(() => {}) : hero.pause())).observe(hero);
+{ const r = analyse(SAMPLE.live, SAMPLE.rallies); $("sample").innerHTML = adviceHtml(r, SAMPLE.names) + flowHtml(r, SAMPLE.names); }
 
 const { edit } = await pongo.me();
-$("new").hidden = $("team").hidden = !edit;
-$("out").hidden = edit;
-{ const r = analyse(SAMPLE.live, SAMPLE.rallies); $("sample").innerHTML = adviceHtml(r, SAMPLE.names) + flowHtml(r, SAMPLE.names); }
+$("team").hidden = !edit;
+if (edit) { $("profil").classList.add("be"); $("profil").setAttribute("aria-label", "Belépve"); }
 
 pongo.onState((s) => {
   const round = s.rounds.find((r) => r.id === s.active?.round), live = round?.live?.[s.active.match], x = live && score(live);
@@ -108,24 +131,43 @@ pongo.onState((s) => {
   if (x) {
     const n = names(round, s.active.match);
     $("live").href = "/elo.html#" + round.id;
-    $("live").innerHTML = `<i class="labda"></i><span>${esc(n.h.join(" / "))} – ${esc(n.a.join(" / "))}</span><b>${x.cur.join(":")}</b>`;
+    $("live").innerHTML = `<span class="elo">ÉLŐ MECCS</span><span>${esc(n.h.join(" / "))} – ${esc(n.a.join(" / "))}</span><b>${res(...x.cur)}</b>`;
   }
+  // értesítés: jóváhagyásra váró pontok, csak annak, aki dönthet róluk
+  const wait = edit ? recorded(s.rounds).filter((r) => r.waiting) : [], k = wait.reduce((a, r) => a + r.waiting, 0), c = $("csengo");
+  c.querySelector("b")?.remove();
+  if (k) c.insertAdjacentHTML("beforeend", `<b>${k}</b>`);
+  c.href = k ? `/elo.html#${wait[0].round.id}/jovahagyas` : "/meccsek.html";
+  c.dataset.go = k ? JSON.stringify(["pongo-m-" + wait[0].round.id, wait[0].key]) : "";
+  c.setAttribute("aria-label", k ? `${k} pont vár jóváhagyásra` : "Nincs jóváhagyásra váró pont");
   // a statisztika név szerint összesít, ezért a már ismert neveket felkínáljuk
   const known = new Set(s.rounds.flatMap((r) => [...r.hp, ...r.ap]).filter((n) => n && !NAMELESS.includes(n)));
   $("known").innerHTML = [...known].sort((a, b) => a.localeCompare(b, "hu")).map((n) => `<option value="${esc(n)}">`).join("");
 });
 $("live").addEventListener("click", () => sessionStorage.removeItem("pongo-m-" + $("live").hash.slice(1))); // az éppen futó mérkőzés nyíljon meg
+$("csengo").addEventListener("click", (e) => { const go = e.currentTarget.dataset.go; if (go) sessionStorage.setItem(...JSON.parse(go)); });
 
+/* ---------- új mérkőzés: /#uj, a profilról érkező név előre kitöltve ---------- */
+function open() {
+  if (location.hash !== "#uj") return $("ujmeccs").close();
+  if (!edit) { sessionStorage.setItem("pongo-next", "uj"); location.replace("/belepes.html"); return; }
+  $("left").value ||= sessionStorage.getItem("pongo-nev") ?? "";
+  sessionStorage.removeItem("pongo-nev");
+  if (!$("ujmeccs").open) $("ujmeccs").showModal();
+}
+addEventListener("hashchange", open);
+open();
+$("ujmeccs").addEventListener("close", () => { if (location.hash === "#uj") history.replaceState(null, "", "/"); });
+$("megse").addEventListener("click", () => $("ujmeccs").close());
 $("new").addEventListener("submit", async (e) => {
   e.preventDefault();
-  $("start").disabled = true;
-  $("err").textContent = "";
+  $("start").disabled = true; $("err").hidden = true;
   try {
     const id = singleId();
     await pongo.send("PUT", "/api/docs/rounds/" + id, singleRound($("left").value, $("right").value));
     await pongo.live(id, { op: "start", match: "1", first: "h", left: "h" }); // az első adogató az élő oldalon átállítható
     location.href = "/elo.html#" + id;
-  } catch (x) { $("err").textContent = `Nem indult el: ${x.code ?? x.message}.`; }
+  } catch (x) { $("err").textContent = `Nem indult el: ${x.code ?? x.message}.`; $("err").hidden = false; }
   $("start").disabled = false;
 });
 </script>

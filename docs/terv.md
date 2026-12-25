@@ -50,15 +50,17 @@ A 3. szakaszhoz a szervernek https-címen kell futnia, mert az iPhone csak ott e
 
 ```
 server.js               fájlkiszolgálás, API, élő frissítés, jogosultság
-public/arculat.css      közös arculat, a parancs hozzá: docs/arculat.md
-public/index.html       nyitóoldal: videó, új meccs, hogyan megy, példa elemzés
-public/meccsek.html     felvett meccsek
-public/js/menu.js       az asztal-menü minden oldalon
+public/arculat.css      közös arculat, a szabályai: docs/arculat.md
+public/index.html       nyitóoldal: főmenü, új mérkőzés, hogyan megy, példa elemzés
+public/meccsek.html     felvett meccsek listája (Elemzés)
+public/elemzes.html     egy mérkőzés elemzése: összegzés, labdamenetek, ütések, videó
+public/js/menu.js       ikonok és közös fejléc minden oldalon
+public/js/charts.js     grafikonok, public/js/player.js a labdamenet videója
 public/js/analysis.js   meccselemzés és tanácsok, public/js/report.js mutatja meg
-public/video/           háttérvideók: Mixkit 101288 és Pexels 29323695, átszínezve
-public/jatekosok.html   játékosonként összesített statisztika a felvett egyesekből
+public/kep, public/video  a tervcsomag nyitóképe, és a belőle készült 6 mp-es néma videó
+public/jatekosok.html   játékosok és profiljuk a felvett egyesekből
 public/naplo.html       a Meccslap-napló: csapatmeccsek lapjai, tabella, kimutatások
-public/elo.html         élő pontozó és eredményjelző
+public/elo.html         élő pontozó, eredményjelző és pont jóváhagyás
 public/js/rules.js      szabálymotor, a szerver és a böngésző is ezt használja
 public/js/store.js      adatréteg a böngészőben (a claude.ai adatbázisa helyett)
 public/belepes.html     belépés rövid kóddal vagy linkkel
@@ -165,7 +167,7 @@ iPhone (kamera.html) --labdamenet, klip--> szerver --élő csatorna--> laptop, t
 | `public/js/vision/camera-guide.js` | állványsegéd: hely, méret, dőlés, remegés; csak tanácsol, nem tilt |
 | `public/js/vision/guards.js` | lassulásvédelem: 10 mp-nyi 12 kép/mp alatti vagy ismétlődő kép után kis kép, ritkább testtartás-felismerés és jelzés a másik eszközön; 30 jó mp után visszaáll |
 | `public/js/segments.js` | rövid klipek felvétele, legfeljebb kb. 13 mp-es darabokban |
-| `public/js/elo.js` | állás, jóváhagyás klippel, statisztika, meccsvideó |
+| `public/js/elo.js` | állás és jóváhagyás klippel; a statisztika és a meccsvideó az elemzes.js-ben van |
 | `public/js/stats.js` | statisztika a pontnaplóból és a labdamenetekből |
 | `film.js` | meccsvideó a klipekből, ffmpeggel |
 
