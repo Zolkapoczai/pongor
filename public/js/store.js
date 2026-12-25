@@ -19,6 +19,7 @@
     on("init", (d) => { state = d; emit(); });
     on("doc", ({ path, data }) => {
       if (path === "meta/aliases") state.aliases = data;
+      else if (path === "active" || path === "camera") state[path] = data;
       else {
         const id = path.slice("rounds/".length);
         state.rounds = state.rounds.filter((r) => r.id !== id);
@@ -40,7 +41,7 @@
     try { r = await fetch(url, { method, headers: body ? { "content-type": type } : {}, body: type === "application/json" && body ? JSON.stringify(body) : body }); }
     catch { throw Object.assign(new Error(), { code: "nincs kapcsolat a szerverrel" }); }
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(d.error), { code: (d.error ?? "szerverhiba").replace(/\.$/, "") });
+    if (!r.ok) throw Object.assign(new Error(d.error), { code: (d.error ?? "szerverhiba").replace(/\.$/, ""), status: r.status });
     return d;
   }
   const onState = (f) => { subs.add(f); if (state) f(state); return () => subs.delete(f); };
@@ -56,7 +57,7 @@
   };
   const me = () => send("GET", "/api/me").catch(() => ({ edit: false }));
   window.pongo = {
-    onState, me,
+    onState, me, send,
     login: (code) => send("POST", "/api/login", { code }),
     live: (id, body) => send("POST", `/api/rounds/${id}/live`, body),
     async use(name) {

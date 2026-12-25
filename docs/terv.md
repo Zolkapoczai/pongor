@@ -1,10 +1,10 @@
 # Pongo: részletes terv
 
-Dátum: 2026-12-25. Állapot: az 1. szakasz kész, a 2. szakasz a próbafelvételre vár. Repó: https://github.com/Zolkapoczai/pongor (privát).
+Dátum: 2026-12-25. Állapot: az 1., 3. és 4. szakasz megépült, mesterséges kameraképpel kipróbálva. A 2. szakasz (mérés a teremben, igazi iPhone-nal) a próbafelvételre vár. Repó: https://github.com/Zolkapoczai/pongor (privát).
 
 ## 1. Cél
 
-Az állványra tett iPhone figyeli az asztalt, minden labdamenet után eldönti, kié a pont, és azonnal tölti az online csapatmeccslapot (1 páros + 9 egyes). A lapot bárki megnyithatja a saját telefonján, a csapattárs onnan javít. A meccsből statisztika készül: sebesség, pattanások, labdamenetek hossza, adogatás és fogadás, ütéstípus.
+Az állványra tett iPhone figyeli az asztalt, minden labdamenet után javaslatot tesz, kié a pont, és azonnal tölti az online csapatmeccslapot (1 páros + 9 egyes). Egy ember laptopon, táblagépen vagy másik telefonon a klip alapján jóváhagyja vagy javítja. A lapot bárki megnyithatja a saját telefonján. A meccsből statisztika készül: sebesség, pattanások, labdamenetek hossza, adogatás és fogadás, ütéstípus.
 
 **Miért:** a meccslap és a statisztika írogatás nélkül készüljön el.
 
@@ -18,6 +18,9 @@ Az állványra tett iPhone figyeli az asztalt, minden labdamenet után eldönti,
 | Az állványos telefon csak kamera, senki nem áll mellette | felhasználó |
 | A telefon élőben elemez és tölti az online lapot | felhasználó |
 | A telefon iPhone 15 vagy újabb | felhasználó |
+| A kamera képernyőjén nincs állás, a pontokat egy másik eszközön hagyja jóvá ember | felhasználó |
+| A meccsek feltölthetők legyenek YouTube-ra | felhasználó |
+| A kamera a terembeli mérés előtt épül meg | felhasználó |
 | Webapp, amit a főképernyőre lehet telepíteni, nem App Store-os app | javaslat: natív iOS-apphoz Mac kell, ez Windowson is fejleszthető |
 | A labdakövetés alapja a pingpong-vision (MIT), a szükséges fájlok átmásolásával | javaslat, a felhasználó a licenc ismeretében indította el |
 | Saját, függőség nélküli Node-szerver, fájlokba ment | javaslat: a fotóolvasáshoz és a klipekhez úgyis kell szerver |
@@ -38,7 +41,7 @@ App Store-os kiadás, több egyesület vagy bajnokság kezelése, edzésmód, au
 | 4 | **Klipek és statisztika.** Pontonkénti visszanézés, sebesség, pattanástérkép, adogatás/fogadás, ütéstípus becslés jelöléssel | a kimutatások oldalon megjelennek |
 | 5 | **Kiegészítés.** Meccslap-fotó olvasása saját API-kulccsal, laptopos mélyelemzés (pörgetés) | külön döntés |
 
-A 2. szakasz kapu: ha a pontdöntés a teremben gyenge, a 3. szakasz előtt a felismerést javítjuk, nem a felületet építjük tovább.
+A 2. szakasz eredetileg a 3. előtti kapu volt. A felhasználó döntése szerint a kamera előbb épült meg, így a mérés már a kész kamerával is elvégezhető. Amíg nincs meg, minden kamerás pont jóváhagyásra vár, és a pontosság ismeretlen.
 
 A 3. szakaszhoz a szervernek https-címen kell futnia, mert az iPhone csak ott enged kamerát. Hol fusson: **nyitott döntés**.
 
@@ -86,7 +89,7 @@ A `point`, `fix` és `remove` küldi, hány pontot látott a küldő (`n`). Ha k
 
 ### Általános korlátok
 
-- Node 24, külső csomag nélkül. Teszt: `node --test`.
+- Node 24, egy külső csomaggal (`@mediapipe/tasks-vision`, a kamera oldalhoz). A meccsvideóhoz ffmpeg. Teszt: `node --test`.
 - A felület nyelve magyar. A meglévő színek és betűk maradnak.
 - Szabályok: MOATSZ szabálykönyv 2024, 2.11, 2.12, 2.13. A mérkőzés 3 nyert szettig tart.
 - A szerver alapból csak a saját gépen érhető el (`127.0.0.1`), kifelé külön kell megnyitni (`HOST`).
@@ -139,3 +142,40 @@ Felület: `createServer({ dir, code }) -> http.Server`
 - [x] Két böngészőfül: az egyiken adott pont a másikon megjelenik
 - [x] Egy teljes mérkőzés végigpontozva, az eredmény a naplóban és a tabellában is jó
 - [x] Mobilméretben és sötét módban is használható
+
+## 7. Kamera, jóváhagyás, meccsvideó (3. és 4. szakasz)
+
+```
+iPhone (kamera.html) --labdamenet, klip--> szerver --élő csatorna--> laptop, tablet, telefon (elo.html)
+                                              ^------jóváhagyás, javítás------'
+```
+
+| Fájl | Mire való |
+|---|---|
+| `public/js/vision/` | a pingpong-vision labdakövetője, eltérések a mappa README-jében |
+| `public/js/kamera.js` | kamera, sarkok, labdamenet elküldése; gyenge térerőnél sorban áll |
+| `public/js/segments.js` | rövid klipek felvétele, legfeljebb kb. 13 mp-es darabokban |
+| `public/js/elo.js` | állás, jóváhagyás klippel, statisztika, meccsvideó |
+| `public/js/stats.js` | statisztika a pontnaplóból és a labdamenetekből |
+| `film.js` | meccsvideó a klipekből, ffmpeggel |
+
+**Hogyan lesz a labdamenetből pont**
+
+- A kamera térfelet lát, nem játékost. A mérkőzés indításakor kell megadni, ki áll a képen bal oldalon, a térfélcseréket a program követi.
+- Egyértelmű labdamenet: beleszámít az állásba, de jóváhagyásra vár.
+- Kérdéses labdamenet: nem számít, amíg ember meg nem mondja, kié a pont.
+- Ha valaki kézzel is koppintott 5 mp-en belül, a kettő egy pont, és az emberé az igaz.
+- A labdamenetek részletei a `data/rallies`, a klipek a `data/clips`, a kész videók a `data/film` mappába kerülnek. A klipek és videók csak kóddal láthatók.
+
+**Meccsvideó:** csak a labdamenetek, a sarokban az állással, hozzá cím és leírás szettenkénti időpontokkal. A feltöltés kézi, a YouTube felületén. Közvetlen feltöltéshez saját Google Cloud-projekt kell, ez külön döntés.
+
+**Kipróbálva** (mesterséges képpel: rajzolt asztal, fizikailag mozgatott labda, 28-30 kép/mp laptopon): sarokigazítás 1-3 képpontos hibával; 14 labdamenetből 11 pont lett, mind a helyes nyertessel, 1 kérdés, 2 kimaradt (ezek alatt a háttérbe került böngésző kb. 1 kép/mp-re lassult); jóváhagyás, javítás, törlés, kérdés megválaszolása; kapcsolat nélkül gyűjtött pontok utólag időrendben; leállt kamera újraindulása; meccsvideó.
+
+**Nincs kipróbálva:** igazi iPhone, igazi terem és játékosok, tenyeres/fonák (ehhez ember kell a képre), több órás működés, melegedés.
+
+**Ismert korlátok**
+
+- Egy szerver egy kamerát és egy asztalt követ.
+- Pörgetést nem mér. A sebesség és az ütésfajta becslés.
+- Párosban a térfelet ismeri fel, a két társat nem különbözteti meg.
+- A klip 5 Mbit/s: becslés szerint 400 MB egy mérkőzés, 4 GB egy teljes forduló. A régi klipeket a program nem törli.

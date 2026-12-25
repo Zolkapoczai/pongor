@@ -43,3 +43,16 @@ export function names(round, key) {
   const pick = (team, list, i) => [sub && sub.team === team && String(sub.match) === key ? sub.name : list[i]];
   return { h: pick("home", round.hp, "ABC".indexOf(m.h)), a: pick("away", round.ap, "XYZ".indexOf(m.a)) };
 }
+
+// Ki áll most a kamera képén bal oldalon. A live.left az első szett kezdetére vonatkozik.
+export const leftOf = (live) => (score(live).swapped ? other(live.left ?? "h") : live.left ?? "h");
+
+// A kamera térfelet lát, nem játékost. Amíg ember nem hagyta jóvá a pontot, a játékost mindig az addigi
+// állásból számoljuk, így egy törölt pont miatt eltolódó térfélcsere is a helyére kerül.
+export function settle(live) {
+  live.points.forEach((p, i) => {
+    if (!p.side || p.sure !== false) return;
+    const left = leftOf({ ...live, points: live.points.slice(0, i) });
+    p.w = p.side === "left" ? left : other(left);
+  });
+}

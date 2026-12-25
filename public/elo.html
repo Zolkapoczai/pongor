@@ -17,7 +17,10 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);font-variant-numeric:tabular-nums;
   padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
-main{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+main,main>div{display:flex;flex-direction:column;gap:12px}
+main{max-width:900px;margin:0 auto}
+main>div:empty{display:none}
+#top>div:empty{margin-top:-12px}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--ball);outline-offset:2px}
 .head{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -56,92 +59,28 @@ button.side:disabled{cursor:default}
 .pts b{font-family:var(--display);display:inline-block;min-width:58px}
 .pts .btn{padding:6px 12px}
 .q{color:var(--warn);font-weight:600}
+.btn.on{background:var(--primary);color:var(--surface);border-color:transparent}
+.cam{font-size:13px;color:var(--muted);display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cam i{width:9px;height:9px;border-radius:50%;background:var(--lose)}
+.cam i.ok{background:var(--win)} .cam i.mid{background:var(--ball)}
+.review{border:2px solid var(--ball)}
+main:has(.review) .side{min-height:0;padding:8px 10px;gap:2px}
+main:has(.review) .side .nm{font-size:16px}
+main:has(.review) .side .pt{font-size:52px}
+.review video{width:100%;max-height:42dvh;border-radius:10px;background:#000}
+#rv-t{color:var(--ink);font-size:17px}
+.review .row .btn{flex:1 1 140px;justify-content:center;min-height:52px;font-weight:600}
+table{width:100%;border-collapse:collapse}
+td,th{padding:7px 8px;border-top:1px solid var(--line);text-align:center;font-weight:500}
+tr:first-child>*{border-top:0;font-weight:700}
+th[scope=row]{text-align:left;font-weight:400;color:var(--muted)}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.maps figure{margin:0;text-align:center;font-size:13px;color:var(--muted)}
+.maps svg{width:100%;max-width:260px;height:auto}
+textarea{width:100%;font:13px/1.4 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;resize:vertical}
+progress{width:100%;accent-color:var(--ball)}
 </style></head><body>
-<main id="app"><p>Betöltés…</p></main>
+<main id="app"><div id="top"><p>Betöltés…</p></div><div id="review"></div><div id="rest"></div></main>
 <script src="/js/store.js"></script>
-<script type="module">
-import { MATCHES, names, score } from "/js/rules.js";
-const app = document.getElementById("app");
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const other = (s) => (s === "h" ? "a" : "h");
-const id = location.hash.slice(1);
-const canEdit = (await pongo.me()).edit;
-let round = null, key = sessionStorage.getItem("pongo-m-" + id), busy = false, error = "", showAll = false;
-
-const holder = (k) => (k === "P" ? round.dbl : round.sg.find((m) => String(m.no) === k));
-const plain = (sets) => ({ h: sets.filter((s) => s[0] >= 11 && s[0] - s[1] >= 2).length, a: sets.filter((s) => s[1] >= 11 && s[1] - s[0] >= 2).length });
-const label = (k) => (k === "P" ? "Páros" : k + ". mérkőzés");
-
-function render() {
-  if (!round) { app.innerHTML = `<p>Ez a forduló nem található.</p><a class="btn" href="/">Vissza a naplóhoz</a>`; return; }
-  const wins = MATCHES.map((m) => plain(holder(m.key).sets)), won = (s) => wins.filter((w) => w[s] === 3).length;
-  if (!key) key = MATCHES[Math.max(0, wins.findIndex((w) => w.h < 3 && w.a < 3))].key;
-  const live = round.live?.[key], sets = holder(key).sets, n = names(round, key);
-  const nm = { h: n.h.join(" / ") || "Hazai", a: n.a.join(" / ") || "Vendég" };
-  const s = live ? score(live) : { ...{ cur: null, server: null, event: null, winner: null, extra: 0 }, wins: plain(sets), sets };
-  document.title = `${s.winner ? `${s.wins.h}:${s.wins.a} ` : s.cur ? s.cur.join(":") + " " : ""}${nm.h} – ${nm.a}`;
-
-  const side = (w) => {
-    const tag = canEdit && live && !s.winner ? "button" : "div";
-    return `<${tag} class="side" ${tag === "button" ? `data-op="point" data-w="${w}" ${busy ? "disabled" : ""} aria-label="Pont: ${esc(nm[w])}"` : ""}>
-      <span class="nm">${esc(nm[w])}</span><span class="serve">${s.server === w ? "<i></i>adogat" : ""}</span>
-      <span class="pt">${s.cur && !s.winner ? s.cur[w === "h" ? 0 : 1] : s.wins[w]}</span>
-      <span class="st">${s.cur && !s.winner ? `szett<b>${s.wins[w]}</b>` : "nyert szett"}</span></${tag}>`;
-  };
-  const event = { set: "Vége a szettnek. Térfélcsere.", ends: "Döntő szett, 5 pont: térfélcsere.", match: `Vége: ${esc(nm[s.winner])} nyert, ${s.wins.h}:${s.wins.a}.` }[s.event];
-
-  let h = `<div class="head"><a class="btn" href="/#fordulo-${esc(id)}">Vissza</a>
-    <h1>${esc(round.home)} – ${esc(round.away)}<small>${esc(round.no)}. forduló, ${label(key)}</small></h1><h1 style="flex:0 0 auto;font-size:26px" aria-label="Csapateredmény">${won("h")}:${won("a")}</h1></div>
-    <nav class="picks" aria-label="Mérkőzés választása">${MATCHES.map((m, i) => `<button data-pick="${m.key}" aria-pressed="${m.key === key}" aria-label="${label(m.key)}">${m.key}<small>${holder(m.key).sets.length ? wins[i].h + ":" + wins[i].a : "–"}</small></button>`).join("")}</nav>
-    <section class="board">${side("h")}<span class="net"></span>${side("a")}</section>
-    <div role="status">${event ? `<div class="msg">${event}</div>` : ""}</div>
-    <div role="alert">${error ? `<div class="msg err">${esc(error)}</div>` : ""}</div>`;
-  if (s.extra) h += `<div class="msg warn">${s.extra} pont a mérkőzés vége után szerepel, ezek nem számítanak. A pontlistában törölhetők.</div>`;
-  if (s.sets.length) h += `<div class="row sets">${s.sets.map((x) => `<span>${x[0]}:${x[1]}</span>`).join("")}</div>`;
-
-  if (!live && canEdit) h += sets.length
-    ? `<section class="card"><h2>Kézzel beírt eredmény</h2><p>Ezt a mérkőzést a naplóban lehet javítani. Élőben akkor vezethető, ha ott törlöd a szettjeit.</p></section>`
-    : `<section class="card"><h2>Ki adogat először?</h2><div class="row">${["h", "a"].map((w) => `<button class="btn solid" data-op="start" data-first="${w}" ${busy ? "disabled" : ""}>${esc(nm[w])}</button>`).join("")}</div></section>`;
-  if (!live && !canEdit && !sets.length) h += `<p>Ez a mérkőzés még nem kezdődött el.</p>`;
-
-  if (live) {
-    const P = live.points, unsure = P.filter((p) => !p.sure).length;
-    if (canEdit) h += `<div class="row"><button class="btn" data-op="remove" data-i="${P.length - 1}" ${P.length && !busy ? "" : "disabled"}>Utolsó pont visszavonása</button>
-      <button class="btn" data-op="start" data-first="${other(live.first)}" ${busy ? "disabled" : ""}>${esc(nm[other(live.first)])} adogatott először</button></div>`;
-    let idx = P.map((_, i) => i).reverse();
-    if (!showAll) idx = idx.filter((i, k) => k < 8 || !P[i].sure);
-    if (P.length) h += `<section class="card"><h2>Pontok${unsure ? `, <span class="q">${unsure} bizonytalan</span>` : ""}</h2><ul class="pts">${idx.map((i) => {
-      const at = score({ first: live.first, points: P.slice(0, i + 1) }), p = P[i], last = at.sets.at(-1);
-      return `<li><span><b>${last[0]}:${last[1]}</b> ${esc(nm[p.w])} pontja${p.src === "camera" ? ", kamera" : ""}${p.sure ? "" : ' <span class="q">bizonytalan</span>'}</span>${canEdit ? `<span class="row">
-        ${p.sure ? "" : `<button class="btn solid" data-op="fix" data-i="${i}" data-w="${p.w}" ${busy ? "disabled" : ""}>Jó így</button>`}
-        <button class="btn" data-op="fix" data-i="${i}" data-w="${other(p.w)}" ${busy ? "disabled" : ""} aria-label="${last[0]}:${last[1]}, a pont ${esc(nm[other(p.w)])} pontja volt">Másiké</button>
-        <button class="btn" data-op="remove" data-i="${i}" ${busy ? "disabled" : ""} aria-label="${last[0]}:${last[1]}, a pont törlése">Törlés</button></span>` : ""}</li>`;
-    }).join("")}</ul>${idx.length < P.length ? `<button class="btn" data-all>Mind a ${P.length} pont</button>` : ""}</section>`;
-  }
-  if (!canEdit) h += `<p>Csak nézed az állást. Pontozáshoz <a href="/belepes.html" style="color:inherit">lépj be a szerkesztői kóddal</a>.</p>`;
-  const x = app.querySelector(".picks")?.scrollLeft ?? 0;
-  app.innerHTML = h;
-  app.querySelector(".picks").scrollLeft = x;
-}
-
-app.addEventListener("click", async (e) => {
-  const t = e.target.closest("button");
-  if (!t || busy) return;
-  if (t.dataset.pick) { key = t.dataset.pick; sessionStorage.setItem("pongo-m-" + id, key); error = ""; showAll = false; return render(); }
-  if ("all" in t.dataset) { showAll = true; return render(); }
-  const { op, w, i, first } = t.dataset;
-  if (!op) return;
-  // n: ennyi pontot látott, aki koppintott. Ha közben más is írt, a szerver elutasítja, így nem lesz dupla pont.
-  const body = { op, match: key, w, first, i: i && +i, n: round.live?.[key]?.points.length, src: "tap" };
-  busy = true; error = ""; render();
-  try { await pongo.live(id, body); } catch (x) { error = "Nem rögzítettem: " + x.code + "."; }
-  busy = false; render();
-});
-pongo.onState((s) => { round = s.rounds.find((r) => r.id === id) ?? null; render(); });
-addEventListener("hashchange", () => location.reload());
-// eredményjelzőként ne sötétüljön el a képernyő
-const awake = () => { if (!document.hidden) navigator.wakeLock?.request("screen").catch(() => {}); };
-document.addEventListener("visibilitychange", awake);
-awake();
-</script>
+<script type="module" src="/js/elo.js"></script>
 </body></html>

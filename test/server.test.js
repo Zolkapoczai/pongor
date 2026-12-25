@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -184,4 +185,113 @@ test("a változás élőben megérkezik a többi nézőhöz", async (t) => {
   const msg = JSON.parse(buf.match(/event: doc\ndata: (.*)\n\n/)[1]);
   assert.equal(msg.path, "rounds/r-1");
   assert.equal(msg.data.live["1"].first, "a");
+});
+
+const rid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const rally = (n, over = {}) => ({ id: rid(n), round: "r-1", match: "1", side: "left", sure: true, ago: 0, dur: 3.2, fps: 30,
+  shots: [{ side: "left", t: 0, kind: "serve", stroke: "fh", speed: 21 }], bounces: [{ side: "right", t: 0.4, x: 0.8, y: 0.5 }], ...over });
+async function match(t, left = "h", dir) {
+  const s = await start(t, dir);
+  await s.call("PUT", "/api/docs/rounds/r-1", round());
+  await s.live("r-1", { op: "start", match: "1", first: "h", left });
+  s.cam = (b) => s.call("POST", "/api/camera/rally", b).then((r) => r.status);
+  s.m1 = async () => (await s.get("r-1")).live["1"];
+  return s;
+}
+
+test("a kamera pontja jóváhagyásra vár, újraküldve sem duplázódik", async (t) => {
+  const s = await match(t, "a");
+  assert.deepEqual((await s.state()).active, { round: "r-1", match: "1" });
+  assert.equal(await s.cam(rally(1)), 200);
+  assert.equal(await s.cam(rally(1)), 200);
+  let l = await s.m1();
+  assert.equal(l.points.length, 1);
+  assert.deepEqual([l.points[0].w, l.points[0].sure, l.points[0].rally], ["a", false, rid(1)]); // bal oldalon a vendég áll
+  await s.live("r-1", { op: "fix", match: "1", n: 1, i: 0, w: "a" });
+  assert.equal((await s.m1()).points[0].sure, true);
+  assert.equal((await s.call("POST", "/api/camera/rally", rally(2), {})).status, 401);
+  assert.equal(await s.cam(rally(3, { match: "2" })), 409);
+  assert.equal(await s.cam(rally(4, { shots: [{ side: "<b>", t: 0 }] })), 400);
+  assert.equal(await s.cam(rally(5, { id: "../../kod" })), 400);
+});
+
+test("a kézzel koppintott pont és a kamera labdamenete egy pont", async (t) => {
+  const s = await match(t);
+  await s.live("r-1", { op: "point", match: "1", n: 0, w: "a" });
+  await s.cam(rally(1));
+  const l = await s.m1();
+  assert.equal(l.points.length, 1);
+  assert.deepEqual([l.points[0].w, l.points[0].rally, l.points[0].src], ["a", rid(1), "tap"]);
+});
+
+test("a kérdéses labdamenet nem számít, a válasz időrendben kerül be", async (t) => {
+  const s = await match(t);
+  await s.cam(rally(1, { side: null, ago: 60 }));
+  await s.cam(rally(2, { ago: 30 }));
+  await s.cam(rally(3, { side: null, ago: 20 }));
+  let l = await s.m1();
+  assert.deepEqual([l.points.length, l.ask.length], [1, 2]);
+  assert.equal((await s.live("r-1", { op: "answer", match: "1", n: 1, rally: rid(1), w: "a" })).status, 200);
+  assert.equal((await s.live("r-1", { op: "answer", match: "1", n: 2, rally: rid(1), w: "a" })).status, 409);
+  assert.equal((await s.live("r-1", { op: "answer", match: "1", n: 2, rally: rid(3), w: null })).status, 200);
+  l = await s.m1();
+  assert.deepEqual(l.points.map((p) => p.rally), [rid(1), rid(2)]);
+  assert.equal(l.ask.length, 0);
+});
+
+test("a szerkesztő mentése megőrzi a kamera adatait", async (t) => {
+  const s = await match(t, "a");
+  await s.cam(rally(1));
+  await s.cam(rally(2, { side: null }));
+  const r = await s.get("r-1");
+  r.venue = "Más terem";
+  assert.equal((await s.call("PUT", "/api/docs/rounds/r-1", r)).status, 200);
+  assert.deepEqual((await s.get("r-1")).live, r.live);
+});
+
+test("klip: feltöltés, részletekben lejátszás, csak kóddal", async (t) => {
+  const s = await match(t), cookie = "pongo=" + CODE, mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42"), Buffer.alloc(100, 7)]);
+  await s.cam(rally(1));
+  const up = (q, body, h = { cookie }) => fetch(`${s.base}/api/clips?${q}`, { method: "POST", headers: { "content-type": "video/mp4", ...h }, body }).then((r) => r.status);
+  assert.equal(await up(`rally=${rid(1)}&from=1&to=4`, mp4, {}), 401);
+  assert.equal(await up(`rally=${rid(9)}&from=1&to=4`, mp4), 404);
+  assert.equal(await up(`rally=${rid(1)}&from=1&to=4`, Buffer.from("<html></html>")), 400);
+  assert.equal(await up(`rally=${rid(1)}&from=1&to=4`, mp4), 200);
+  assert.equal((await s.m1()).points[0].clip, true);
+  const seen = (await s.call("GET", "/api/rallies?round=r-1&match=1")).body[rid(1)];
+  assert.deepEqual(seen.clips, [{ file: `${rid(1)}-0.mp4`, from: 1, to: 4 }]);
+  assert.deepEqual((await s.call("GET", "/api/rallies?round=r-1&match=1", null, {})).body[rid(1)].clips, []);
+  const get = (h) => fetch(`${s.base}/_clip/${rid(1)}-0.mp4`, { headers: h });
+  assert.equal((await get({})).status, 401);
+  const part = await get({ cookie, range: "bytes=4-11" });
+  assert.deepEqual([part.status, part.headers.get("content-range"), await part.text()], [206, "bytes 4-11/112", "ftypmp42"]);
+  assert.equal((await get({ cookie, range: "bytes=500-" })).status, 416);
+});
+
+test("a klipekből meccsvideó készül", { skip: spawnSync("ffmpeg", ["-version"]).error && "nincs ffmpeg" }, async (t) => {
+  // relatív adatmappával, mert a PONGO_DATA is lehet az
+  const rel = path.relative(process.cwd(), fs.mkdtempSync(path.join(os.tmpdir(), "pongo-")));
+  const s = await match(t, "h", rel), cookie = "pongo=" + CODE, f = path.join(s.dir, "minta.mp4");
+  spawnSync("ffmpeg", ["-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=30:duration=4", "-pix_fmt", "yuv420p", f]);
+  assert.equal((await s.call("POST", "/api/film", { round: "r-1", match: "1" })).status, 409);
+  for (const n of [1, 2]) {
+    await s.cam(rally(n, { ago: 10 - n }));
+    await fetch(`${s.base}/api/clips?rally=${rid(n)}&from=1.5&to=3`, { method: "POST", headers: { cookie, "content-type": "video/mp4" }, body: fs.readFileSync(f) });
+  }
+  await s.call("POST", "/api/film", { round: "r-1", match: "1" });
+  let film;
+  for (let i = 0; i < 200; i++) { film = (await s.call("GET", "/api/film?round=r-1&match=1")).body; if (film.state !== "working") break; await new Promise((r) => setTimeout(r, 100)); }
+  assert.equal(film.state, "ready", film.error);
+  assert.match(film.title, /^Aa – Xx 0:0/);
+  assert.match(film.description, /0:00 1\. szett/);
+  const v = await fetch(`${s.base}/_film/${film.file}`, { headers: { cookie } });
+  fs.writeFileSync(f, Buffer.from(await v.arrayBuffer()));
+  const dur = +spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).stdout;
+  assert.ok(Math.abs(dur - 6.2) < 0.3, "hossz: " + dur); // 2 x (1 + 1.5 + 0.6)
+});
+
+test("a MediaPipe használati naplója ki van kapcsolva", async (t) => {
+  const s = await start(t), js = await (await fetch(s.base + "/vendor/mediapipe/vision_bundle.mjs")).text();
+  assert.match(js, /flush\(t,e\)\{this\.i=\[\];return void t\?\.\(\);/);
+  assert.equal((await fetch(s.base + "/vendor/mediapipe/wasm/vision_wasm_internal.wasm", { method: "HEAD" })).headers.get("content-type"), "application/wasm");
 });

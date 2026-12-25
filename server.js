@@ -3,14 +3,28 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { MATCHES, score } from "./public/js/rules.js";
+import { filmInfo, makeFilm } from "./film.js";
+import { MATCHES, score, settle } from "./public/js/rules.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, "public");
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".wasm": "application/wasm", ".task": "application/octet-stream",
+  ".mp4": "video/mp4", ".webm": "video/webm", ".webmanifest": "application/manifest+json", ".png": "image/png" };
 const KEYS = MATCHES.map((m) => m.key);
 const ID = /^[a-z0-9][a-z0-9-]{0,119}$/;
 const BLOB = /^[a-f0-9]{32}$/;
+const RALLY = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+
+// A MediaPipe (kamera oldal) a saját csomagjából jön. A használati naplóját kikapcsoljuk, hogy a telefon ne küldjön adatot a Google-nek.
+const MEDIAPIPE = path.join(ROOT, "node_modules/@mediapipe/tasks-vision");
+const LOGGER = 'flush(t,e){if(this.error)e?.("net-send-failed")';
+let bundle = null;
+function mediapipe() {
+  if (bundle) return bundle;
+  const src = fs.readFileSync(path.join(MEDIAPIPE, "vision_bundle.mjs"), "utf8");
+  if (!src.includes(LOGGER)) throw new Error("A MediaPipe naplózója megváltozott, a kikapcsolását frissíteni kell (server.js, LOGGER).");
+  return (bundle = src.replace(LOGGER, LOGGER.replace("{", "{this.i=[];return void t?.();")));
+}
 
 class Fail extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 const need = (ok, msg) => { if (!ok) throw new Fail(400, msg); };
@@ -27,11 +41,27 @@ function cleanLive(v) {
   const out = {};
   for (const [k, l] of Object.entries(v ?? {})) {
     one(k, KEYS, "mérkőzés");
-    out[k] = { first: one(l?.first, ["h", "a"], "első adogató"), points: list(l.points, "pontok", 0, 999).map(cleanPoint) };
+    out[k] = {
+      first: one(l?.first, ["h", "a"], "első adogató"), left: one(l.left ?? "h", ["h", "a"], "bal térfél"), points: list(l.points, "pontok", 0, 999).map(cleanPoint),
+      ask: list(l.ask ?? [], "kérdések", 0, 999).map((q) => ({ rally: rallyId(q?.rally), t: str(q.t, "idő", 40), ...(q.clip ? { clip: true } : {}) })),
+    };
   }
   return out;
 }
-const cleanPoint = (p) => ({ w: one(p?.w, ["h", "a"], "pont"), src: one(p.src ?? "tap", ["tap", "camera"], "forrás"), sure: p.sure !== false, t: str(p.t ?? new Date().toISOString(), "idő", 40) });
+const rallyId = (v) => { need(typeof v === "string" && RALLY.test(v), "Hibás labdamenet-azonosító."); return v; };
+const cleanPoint = (p) => ({
+  w: one(p?.w, ["h", "a"], "pont"), src: one(p.src ?? "tap", ["tap", "camera"], "forrás"), sure: p.sure !== false, t: str(p.t ?? new Date().toISOString(), "idő", 40),
+  ...(p.side ? { side: one(p.side, SIDES, "térfél") } : {}), ...(p.rally ? { rally: rallyId(p.rally) } : {}), ...(p.weak ? { weak: true } : {}), ...(p.clip ? { clip: true } : {}),
+});
+const SIDES = ["left", "right"];
+const num = (v, lo, hi, what) => { need(typeof v === "number" && v >= lo && v <= hi, `Hibás szám: ${what}.`); return Math.round(v * 1000) / 1000; };
+const opt = (v, f) => (v == null ? null : f(v));
+const cleanRally = (r) => ({
+  id: rallyId(r?.id), dur: num(r.dur, 0, 600, "hossz"), fps: opt(r.fps, (v) => num(v, 0, 1000, "képkocka")), clips: [],
+  shots: list(r.shots, "ütések", 0, 400).map((s) => ({ side: one(s?.side, SIDES, "térfél"), t: num(s.t, -5, 600, "idő"), kind: opt(s.kind, (v) => one(v, ["serve", "smash", "lob", "drive", "push"], "ütés")),
+    stroke: opt(s.stroke, (v) => one(v, ["fh", "bh"], "ütés")), speed: opt(s.speed, (v) => num(v, 0, 250, "sebesség")) })),
+  bounces: list(r.bounces, "pattanások", 0, 400).map((b) => ({ side: one(b?.side, SIDES, "térfél"), t: num(b.t, -5, 600, "idő"), x: num(b.x, -1, 2, "hely"), y: num(b.y, -1, 2, "hely") })),
+});
 
 function cleanRound(r) {
   need(r && typeof r === "object" && !Array.isArray(r), "Hiányzó adat.");
@@ -62,27 +92,48 @@ function applyLive(r, b) {
   one(b.match, KEYS, "mérkőzés");
   const target = holder(r, b.match), l = r.live[b.match];
   if (b.op === "start") {
-    one(b.first, ["h", "a"], "első adogató");
-    if (l) l.first = b.first; // utólag is javítható, a pontok maradnak
+    const first = one(b.first ?? l?.first, ["h", "a"], "első adogató"), left = one(b.left ?? l?.left ?? "h", ["h", "a"], "bal térfél");
+    if (l) Object.assign(l, { first, left }); // utólag is javítható, a pontok maradnak
     else {
       if (target.sets.length) throw new Fail(409, "Ehhez a mérkőzéshez már van kézzel beírt eredmény.");
-      r.live[b.match] = { first: b.first, points: [] };
+      r.live[b.match] = { first, left, points: [], ask: [] };
     }
+    refresh(r, b.match);
     return;
   }
-  one(b.op, ["point", "fix", "remove"], "művelet");
+  one(b.op, ["point", "fix", "remove", "answer", "approve"], "művelet");
   if (!l) throw new Fail(409, "Ez a mérkőzés még nem indult el.");
   if (b.n !== l.points.length) throw new Fail(409, "Közben más is rögzített pontot. Nézd meg az állást.");
   if (b.op === "point") {
     if (score(l).winner) throw new Fail(409, "A mérkőzés már véget ért.");
     need(l.points.length < 999, "Túl sok pont.");
     l.points.push(cleanPoint({ w: b.w, src: b.src, sure: b.sure }));
+  } else if (b.op === "approve") l.points.forEach((p) => { p.sure = true; });
+  else if (b.op === "answer") { // kérdéses labdamenet: valakié a pont, vagy nem volt pont (w: null)
+    const q = l.ask.findIndex((x) => x.rally === b.rally);
+    if (q < 0) throw new Fail(409, "Erre már válaszolt valaki.");
+    const [{ rally, t, clip }] = l.ask.splice(q, 1);
+    if (b.w != null) insert(l, cleanPoint({ w: b.w, src: "camera", rally, t, clip }));
   } else {
     const i = int(b.i, 0, l.points.length - 1, "pont");
     if (b.op === "remove") l.points.splice(i, 1);
     else Object.assign(l.points[i], { w: one(b.w, ["h", "a"], "pont"), sure: true });
   }
-  target.sets = score(l).sets;
+  refresh(r, b.match);
+}
+// időrendben kerül a helyére: a kamera pontja gyenge térerőnél később is megérkezhet
+const insert = (l, p) => { const i = l.points.findIndex((q) => q.t > p.t); l.points.splice(i < 0 ? l.points.length : i, 0, p); };
+function refresh(r, key) { settle(r.live[key]); holder(r, key).sets = score(r.live[key]).sets; }
+
+const TAP_S = 5; // ennyin belül a kézzel koppintott pont és a kamera labdamenete ugyanaz
+function addRally(r, b, rally) {
+  const l = r.live[b.match], t = new Date(Date.now() - num(b.ago ?? 0, 0, 86400, "késés") * 1000).toISOString();
+  if (score(l).winner && !l.points.some((p) => p.sure === false)) throw new Fail(409, "A mérkőzés már véget ért.");
+  const tap = l.points.findLast((p) => p.src === "tap" && !p.rally && Math.abs(Date.parse(p.t) - Date.parse(t)) < TAP_S * 1000);
+  if (tap) tap.rally = rally.id;
+  else if (b.side == null) l.ask.push({ rally: rally.id, t });
+  else insert(l, cleanPoint({ w: "h", src: "camera", sure: false, side: b.side, weak: !b.sure, rally: rally.id, t }));
+  refresh(r, b.match);
 }
 
 /* ---------- szerver ---------- */
@@ -95,11 +146,17 @@ const imageType = (b) => (b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]
 export function createServer({ dir, code }) {
   if (!/^[A-Za-z0-9-]{10,64}$/.test(code ?? "")) throw new Error("A szerkesztői kód 10-64 betű, szám vagy kötőjel legyen.");
   const at = (...p) => path.join(dir, ...p);
-  for (const d of ["rounds", "blobs", "torolt"]) fs.mkdirSync(at(d), { recursive: true });
+  for (const d of ["rounds", "blobs", "torolt", "rallies", "clips", "film"]) fs.mkdirSync(at(d), { recursive: true });
   const read = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { throw new Error(`Nem olvasható adatfájl: ${f} (${e.message})`); } };
   const write = (f, data) => { fs.writeFileSync(f + ".tmp", data); fs.renameSync(f + ".tmp", f); }; // félbeszakadt írás nem rontja el a régit
   const rounds = new Map(fs.readdirSync(at("rounds")).filter((f) => f.endsWith(".json")).map((f) => [f.slice(0, -5), read(at("rounds", f))]));
   let aliases = fs.existsSync(at("aliases.json")) ? read(at("aliases.json")) : { map: {} };
+
+  // shortcut: egy szerver egy kamerát és egy asztalt követ; két asztalhoz az active asztalonként kell
+  let active = fs.existsSync(at("active.json")) ? read(at("active.json")) : null, camera = null;
+  const follow = (a) => { active = a; write(at("active.json"), JSON.stringify(a)); tell("active", a); };
+  const rallyFile = (id) => at("rallies", id + ".json");
+  const films = new Map();
 
   const viewers = new Set();
   const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -134,7 +191,7 @@ export function createServer({ dir, code }) {
     if (route === "GET /api/me") return { edit: canEdit(req) };
     if (route === "GET /api/events") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no" });
-      res.write(event("init", { rounds: [...rounds].map(([id, r]) => ({ ...r, id })), aliases }));
+      res.write(event("init", { rounds: [...rounds].map(([id, r]) => ({ ...r, id })), aliases, active, camera: camera && Date.now() - camera.at < 15000 ? camera : null }));
       viewers.add(res);
       res.on("close", () => viewers.delete(res));
       return null;
@@ -146,7 +203,79 @@ export function createServer({ dir, code }) {
       res.setHeader("set-cookie", `pongo=${code}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict${secure}`);
       return { edit: true };
     }
-    guard(req); // innentől minden írás és minden fotó kódhoz kötött
+    if (route === "GET /api/rallies") {
+      const live = rounds.get(url.searchParams.get("round"))?.live?.[url.searchParams.get("match")], edit = canEdit(req), out = {};
+      for (const { rally } of [...(live?.points ?? []), ...(live?.ask ?? [])]) {
+        if (!rally || !fs.existsSync(rallyFile(rally))) continue;
+        const r = read(rallyFile(rally));
+        out[rally] = edit ? r : { ...r, clips: [] };
+      }
+      return out;
+    }
+    guard(req); // innentől minden írás, fotó és videó kódhoz kötött
+    if (route === "POST /api/active") {
+      const b = await json(req);
+      need(b.round === null || rounds.get(b.round)?.live?.[b.match], "Ez a mérkőzés még nem indult el.");
+      follow(b.round === null ? null : { round: b.round, match: b.match });
+      return {};
+    }
+    if (route === "POST /api/camera/hello") {
+      const b = await json(req);
+      camera = { state: str(b.state, "állapot", 40), fps: opt(b.fps, (v) => num(v, 0, 1000, "képkocka")), at: Date.now() };
+      tell("camera", camera);
+      return {};
+    }
+    if (route === "POST /api/camera/rally") {
+      const b = await json(req), rally = cleanRally(b), old = rounds.get(b.round);
+      if (fs.existsSync(rallyFile(rally.id))) return {}; // újraküldött labdamenet
+      one(b.match, KEYS, "mérkőzés");
+      if (b.side != null) one(b.side, SIDES, "térfél");
+      if (!old?.live?.[b.match]) throw new Fail(409, "Ez a mérkőzés nem fut.");
+      const r = structuredClone(old);
+      addRally(r, b, rally);
+      write(rallyFile(rally.id), JSON.stringify({ ...rally, round: b.round, match: b.match }));
+      return save(b.round, r, old.rev + 1);
+    }
+    if (route === "POST /api/clips") {
+      const q = url.searchParams, id = rallyId(q.get("rally"));
+      if (!fs.existsSync(rallyFile(id))) throw new Fail(404, "Nincs ilyen labdamenet.");
+      const from = num(+q.get("from"), 0, 600, "kezdet"), to = num(+q.get("to"), 0, 600, "vége"), b = await body(req, 80 * 1024 * 1024);
+      const ext = b.toString("latin1", 4, 8) === "ftyp" ? ".mp4" : b.readUInt32BE(0) === 0x1a45dfa3 ? ".webm" : null;
+      need(ext, "Csak MP4 vagy WebM klip tölthető fel.");
+      const rally = read(rallyFile(id)), name = `${id}-${rally.clips.length}${ext}`;
+      need(rally.clips.length < 50, "Túl sok klip.");
+      write(at("clips", name), b);
+      rally.clips.push({ file: name, from, to });
+      write(rallyFile(id), JSON.stringify(rally));
+      const old = rounds.get(rally.round), r = old && structuredClone(old), l = r?.live?.[rally.match];
+      const hit = l && [...l.points, ...l.ask].find((p) => p.rally === id);
+      if (hit && !hit.clip) { hit.clip = true; save(rally.round, r, old.rev + 1); }
+      return {};
+    }
+    if ((m = /^GET \/_(clip|film)\/([a-z0-9-]+\.(?:mp4|webm))$/i.exec(route))) {
+      const f = at(m[1] === "clip" ? "clips" : "film", m[2]);
+      if (!fs.existsSync(f)) throw new Fail(404, "Nincs ilyen videó.");
+      video(req, res, f, m[1] === "film");
+      return null;
+    }
+    if (route === "GET /api/film" || route === "POST /api/film") {
+      const { round: id, match: key } = route.startsWith("GET") ? Object.fromEntries(url.searchParams) : await json(req);
+      const r = rounds.get(id), name = `${id}-${key}`;
+      if (!r?.live?.[key]) throw new Fail(404, "Nincs ilyen mérkőzés.");
+      if (route.startsWith("GET")) return films.get(name) ?? (fs.existsSync(at("film", name + ".json")) ? read(at("film", name + ".json")) : { state: "none" });
+      if (films.get(name)?.state === "working") return films.get(name);
+      const rallies = Object.fromEntries(r.live[key].points.filter((p) => p.rally && fs.existsSync(rallyFile(p.rally))).map((p) => [p.rally, read(rallyFile(p.rally))]));
+      const plan = filmInfo(r, key, rallies);
+      if (!plan.parts.length) throw new Fail(409, "Ehhez a mérkőzéshez még nincs klip.");
+      const job = { state: "working", done: 0, total: plan.parts.length };
+      films.set(name, job);
+      makeFilm(plan, { clips: at("clips"), out: at("film", name + ".mp4"), step: (n) => { job.done = n; } }).then(() => {
+        const info = { state: "ready", file: name + ".mp4", title: plan.title, description: plan.description, at: new Date().toISOString() };
+        write(at("film", name + ".json"), JSON.stringify(info));
+        films.set(name, info);
+      }, (e) => { console.error(e); films.set(name, { state: "failed", error: e.code === "ENOENT" ? "A szerveren nincs ffmpeg." : "A videó készítése nem sikerült." }); });
+      return job;
+    }
     if ((m = /^GET \/_blob\/([^/]+)$/.exec(route))) {
       if (!BLOB.test(m[1]) || !fs.existsSync(at("blobs", m[1]))) throw new Fail(404, "Nincs ilyen fotó.");
       const b = fs.readFileSync(at("blobs", m[1]));
@@ -189,19 +318,39 @@ export function createServer({ dir, code }) {
     if ((m = /^POST \/api\/rounds\/([^/]+)\/live$/.exec(route))) {
       const b = await json(req), old = rounds.get(m[1]);
       if (!old) throw new Fail(404, "Nincs ilyen forduló.");
-      const r = structuredClone(old);
+      const r = structuredClone(old), fresh = b.op === "start" && !old.live?.[b.match];
+      r.live ??= {};
       applyLive(r, b);
-      return save(m[1], r, old.rev + 1);
+      const out = save(m[1], r, old.rev + 1);
+      if (fresh) follow({ round: m[1], match: b.match }); // a kamera az utoljára indított mérkőzést követi
+      return out;
     }
     throw new Fail(404, "Nincs ilyen cím.");
+  }
+
+  // a Safari csak részletekben kérhető videót játszik le
+  function video(req, res, f, download) {
+    const size = fs.statSync(f).size, r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
+    let from = 0, to = size - 1;
+    if (r && (r[1] || r[2])) {
+      if (r[1]) { from = +r[1]; if (r[2]) to = Math.min(to, +r[2]); } else from = Math.max(0, size - +r[2]);
+      if (from > to) { res.writeHead(416, { "content-range": `bytes */${size}` }).end(); return; }
+    }
+    res.writeHead(r ? 206 : 200, {
+      "content-type": TYPES[path.extname(f)], "content-length": to - from + 1, "accept-ranges": "bytes", "cache-control": download ? "no-store" : "private, max-age=86400",
+      ...(r ? { "content-range": `bytes ${from}-${to}/${size}` } : {}), ...(download ? { "content-disposition": `attachment; filename="${path.basename(f)}"` } : {}),
+    });
+    fs.createReadStream(f, { start: from, end: to }).on("error", () => res.destroy()).pipe(res);
   }
 
   function file(req, res, url) {
     let p;
     try { p = decodeURIComponent(url.pathname); } catch { throw new Fail(400, "Hibás cím."); }
-    const full = path.join(PUBLIC, p === "/" ? "index.html" : p), type = TYPES[path.extname(full)];
-    if (!full.startsWith(PUBLIC + path.sep) || !type || !fs.existsSync(full)) throw new Fail(404, "Nincs ilyen oldal.");
-    res.writeHead(200, { "content-type": type, "cache-control": "no-cache" }).end(req.method === "HEAD" ? undefined : fs.readFileSync(full));
+    if (p === "/vendor/mediapipe/vision_bundle.mjs") { res.writeHead(200, { "content-type": TYPES[".mjs"], "cache-control": "no-cache" }).end(mediapipe()); return; }
+    const w = /^\/vendor\/mediapipe\/wasm\/(\w+\.(?:js|wasm))$/.exec(p);
+    const full = w ? path.join(MEDIAPIPE, "wasm", w[1]) : path.join(PUBLIC, p === "/" ? "index.html" : p), type = TYPES[path.extname(full)];
+    if (!(w || full.startsWith(PUBLIC + path.sep)) || !type || !fs.existsSync(full)) throw new Fail(404, "Nincs ilyen oldal.");
+    res.writeHead(200, { "content-type": type, "cache-control": /\.(wasm|task)$/.test(full) ? "public, max-age=604800" : "no-cache" }).end(req.method === "HEAD" ? undefined : fs.readFileSync(full));
   }
 
   const server = http.createServer(async (req, res) => {
@@ -211,7 +360,7 @@ export function createServer({ dir, code }) {
     res.setHeader("referrer-policy", "same-origin");
     try {
       const url = new URL(req.url, "http://pongo");
-      if (/^\/(api|_blob)\//.test(url.pathname)) {
+      if (/^\/(api|_blob|_clip|_film)\//.test(url.pathname)) {
         const out = await api(req, res, url);
         if (out) res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(out));
       } else if (req.method === "GET" || req.method === "HEAD") file(req, res, url);

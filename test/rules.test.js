@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { score, names, MATCHES } from "../public/js/rules.js";
+import { score, names, settle, leftOf, MATCHES } from "../public/js/rules.js";
 
 // "hha" -> három pont: hazai, hazai, vendég
 const live = (s, first = "h") => ({ first, points: [...s].map((w) => ({ w })) });
@@ -86,4 +86,22 @@ test("játéksorrend és nevek a cserével együtt", () => {
   assert.deepEqual(names(r, "2"), { h: ["Második"], a: ["Ipszilon"] });
   assert.deepEqual(names(r, "5"), { h: ["Csere"], a: ["Iksz"] });
   assert.deepEqual(names(r, "7"), { h: ["Harmadik"], a: ["Ipszilon"] });
+});
+
+test("a kamera térfelet lát, abból lesz játékos, szettcsere után fordítva", () => {
+  const cam = (side, sure = false) => ({ w: "h", src: "camera", side, sure });
+  const l = { first: "h", left: "a", points: [cam("left"), cam("right")] };
+  settle(l);
+  assert.deepEqual(l.points.map((p) => p.w), ["a", "h"]);
+  const l2 = { first: "h", left: "h", points: [...live(set(11, 5)).points, cam("left")] };
+  assert.equal(leftOf(l2), "a");
+  settle(l2);
+  assert.equal(l2.points.at(-1).w, "a");
+  l2.points.splice(0, 1); // kiderül, hogy a szett még nem ért véget: a jóvá nem hagyott pont visszafordul
+  settle(l2);
+  assert.equal(l2.points.at(-1).w, "h");
+  l2.points.at(-1).sure = true; // amit ember hagyott jóvá, azt nem írja át
+  l2.points.unshift({ w: "h" });
+  settle(l2);
+  assert.equal(l2.points.at(-1).w, "h");
 });
