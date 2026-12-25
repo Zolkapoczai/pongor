@@ -1,0 +1,2 @@
+# Linuxon futnak, ezért Windowson is LF sorvéggel maradnak
+deploy/* text eol=lf

@@ -13,15 +13,38 @@ npm start
 
 Ezután: http://localhost:8080. Szerkeszteni belépés után lehet, addig csak nézni.
 
-## Elérés az internetről
+## Az éles szerver
 
-Az iPhone kamerájához https-cím kell, ezt a laptopon a [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) adja. Egyszer kell bekapcsolni, újraindítás után is megmarad:
+A https://pongo.tail6a19e1.ts.net cím 2026-12-25 óta egy netcup VPS-ről megy, a laptopnak nem kell bekapcsolva lennie. Aki ismeri a címet, belépés nélkül is látja a neveket és az eredményeket; a meccslapok fotóihoz, a klipekhez és a szerkesztéshez be kell lépni. A profilban beállított fénykép és a csapatcímer nyilvános, ezért csak a játékos beleegyezésével tölts fel képet.
+
+**Kitétel** (Git Bash, az `origin/main` kerül ki; ha nem indul el, visszaáll az előző változat):
 
 ```
-tailscale funnel --bg 8080
+bash deploy/kitesz.sh -i <ssh-kulcs> <felhasználó@szerver>
 ```
 
-A címet a `tailscale funnel status` írja ki, kikapcsolás: `tailscale funnel reset`. Az app csak addig érhető el, amíg a szerver fut, és a laptop nem alszik el. Aki ismeri a címet, belépés nélkül is látja a neveket és az eredményeket; a meccslapok fotóihoz, a klipekhez és a szerkesztéshez be kell lépni. A profilban beállított fénykép és a csapatcímer nyilvános, ezért csak a játékos beleegyezésével tölts fel képet.
+**Hol mi van a szerveren**
+
+| Hely | Mi van ott |
+|---|---|
+| `/var/lib/pongo/data` | fordulók, fotók, klipek, belépőkód. Ezt kell menteni |
+| `/opt/pongo` | a program utolsó három változata, a Node és a Tailscale |
+| `pongo`, `pongo-tailscale` | a két szolgáltatás, induláskor maguktól elindulnak |
+
+Napló: `sudo journalctl -u pongo -n 50`. Újraindítás: `sudo systemctl restart pongo`.
+
+- A gépen más rendszer is fut (k3s). A Pongo ezért külön felhasználó alatt, korlátozott memóriával megy, és annak a belső hálózatát nem éri el.
+- Az iPhone kamerájához https-cím kell, ezt a [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) adja. Bejövő portot nem kell nyitni.
+- A Tailscale-kulcs lejár (most 2027-06-23). A Tailscale oldalán a `pongo` gépnél a „Disable key expiry” ezt kikapcsolja, különben a cím a lejáratkor leáll.
+- A klipeket a program nem törli, egy teljes forduló becslés szerint 4 GB.
+
+**Új szerverre:** a `deploy` mappa három fájlja (`telepit.sh` és a két `.service`) egy mappába, `sudo bash telepit.sh`, kitétel, a `data` tartalma a `/var/lib/pongo/data` mappába (a `pongo` felhasználó tulajdonában), végül:
+
+```
+ts() { sudo -u pongo /opt/pongo/tailscale/tailscale --socket=/run/pongo-tailscale/tailscaled.sock "$@"; }
+ts up --hostname=pongo --accept-dns=false
+ts funnel --bg 8080
+```
 
 ## Belépés
 
