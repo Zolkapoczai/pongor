@@ -1,4 +1,5 @@
 // Az elemzés megjelenítése: az élő oldal, az elemzés, a profil és a nyitóoldal példája is ezt használja. n: a két név, sima szövegként.
+import { setStory } from "/js/analysis.js";
 import { CAMERA_ROWS, landMap, num, SERVE_ROW, share } from "/js/stats.js";
 import { esc, ico } from "/js/ui.js";
 
@@ -14,16 +15,27 @@ export function adviceHtml(r, n) {
   return `<section aria-label="Tanácsok"><div class="ket tanacs">${one("h", "bal")}${one("a", "jobb")}</div></section>`;
 }
 
-/* ---------- a meccs menete: középen a háló, aki vezet, annak a térfelére nyúlik a sáv, fentről lefelé telik az idő ---------- */
+/* ---------- a meccs menete: szettenként a két pontszám vonala balról jobbra, aki feljebb van, az vezet ---------- */
 export function flowHtml(r, n) {
-  const sets = r.flow.reduce((a, f) => { (a[f.set] ??= []).push(f); return a; }, []);
-  const area = (pts, sign) => "M0 0" + pts.map((f, i) => { const x = sign * Math.max(0, -sign * f.lead); return `L${x} ${i}L${x} ${i + 1}`; }).join("") + `L0 ${pts.length}Z`;
-  return `<section class="panel"><h2>A meccs menete</h2><p class="halk">A sáv annak az oldalára nyúlik, aki vezet. Felül a szett eleje, alul a vége.</p>
-    <div class="kulcs"><span><i></i>${esc(n.h)}</span><span><i></i>${esc(n.a)}</span></div>
-    <div class="menet">${sets.map((pts, k) => { const [h, a] = pts.at(-1).score; return `<div><span>${h}</span>
-      <svg viewBox="${-r.to} 0 ${2 * r.to} ${pts.length}" height="${Math.max(44, pts.length * 4)}" preserveAspectRatio="none" role="img" aria-label="${k + 1}. szett, ${h}:${a}">
-        <path d="${area(pts, -1)}" fill="var(--pongo-player-left)"/><path d="${area(pts, 1)}" fill="var(--pongo-player-right)"/><line x1="0" y1="0" x2="0" y2="${pts.length}"/>
-        ${pts.map((f, i) => `<rect x="${-r.to}" y="${i}" width="${2 * r.to}" height="1"><title>${f.score.join(":")}, ${esc(n[f.w])} pontja</title></rect>`).join("")}</svg><span>${a}</span></div>`; }).join("")}</div></section>`;
+  const sets = r.flow.reduce((a, f) => { (a[f.set] ??= []).push(f); return a; }, []), top = Math.max(r.to, ...r.flow.flatMap((f) => f.score));
+  const set = (pts, k) => {
+    const all = [[0, 0], ...pts.map((f) => f.score)], w = 1000 / pts.length, X = (i) => +(i * w).toFixed(1), Y = (v) => +(100 - (v / top) * 100).toFixed(1), end = all.at(-1);
+    const path = (p) => p.map(([x, y], i) => `${i ? "L" : "M"}${X(x)} ${Y(y)}`).join(""), of = (j) => all.map((s, i) => [i, s[j]]);
+    // a két vonal köze a vezető halvány színével; vezetőváltás mindig egyenlő állásnál van
+    const ties = [...all.keys()].filter((i) => all[i][0] === all[i][1] || i === pts.length), between = ties.slice(1).map((to, i) => {
+      const from = ties[i], part = (j) => of(j).slice(from, to + 1), [h, a] = all[from + 1];
+      return `<path class="koz" d="${path([...part(0), ...part(1).reverse()])}Z" style="fill:var(--pongo-player-${h > a ? "left" : "right"})"/>`;
+    }).join("");
+    let y = end.map(Y); const near = 18 - Math.abs(y[0] - y[1]); // szoros végnél a két felirat ne érjen egymásba
+    if (near > 0) y = y.map((v, j) => v + (near / 2) * (end[j] > end[1 - j] || (end[0] === end[1] && !j) ? -1 : 1));
+    const story = setStory(pts, n, r.to);
+    return `<div><h3>${k + 1}. szett</h3><p>${esc(story)}</p><div class="futam"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="${k + 1}. szett, ${esc(n.h)} ${end[0]}, ${esc(n.a)} ${end[1]}">
+      <path class="racs" d="M0 100H1000"/>${between}<path class="jobb" d="${path(of(1))}"/><path class="bal" d="${path(of(0))}"/>
+      ${pts.map((f, i) => `<rect x="${X(i + 0.5)}" y="0" width="${w.toFixed(1)}" height="100"><title>${f.score.join(":")}, ${esc(n[f.w])} pontja</title></rect>`).join("")}</svg>
+      <div aria-hidden="true">${["h", "a"].map((q, j) => `<span class="${j ? "jobb" : "bal"}" style="top:${y[j].toFixed(1)}%"><b>${end[j]}</b> ${esc(n[q])}</span>`).join("")}</div></div></div>`;
+  };
+  return `<section class="panel"><h2>A meccs menete</h2><p class="halk">Minden megnyert ponttal feljebb lép a játékos vonala. Aki feljebb van, az vezet.</p>
+    <div class="kulcs"><span><i></i>${esc(n.h)}</span><span><i></i>${esc(n.a)}</span></div><div class="menet">${sets.map(set).join("")}</div></section>`;
 }
 
 /* ---------- mérleg: ugyanaz a szám a két játékosnál, középről kifelé ---------- */
