@@ -21,6 +21,7 @@ Az állványra tett iPhone figyeli az asztalt, minden labdamenet után javaslato
 | A kamera képernyőjén nincs állás, a pontokat egy másik eszközön hagyja jóvá ember | felhasználó |
 | A meccsek feltölthetők legyenek YouTube-ra | felhasználó |
 | A kamera a terembeli mérés előtt épül meg | felhasználó |
+| Az első teremi próbán a szerver a felhasználó laptopján fut | felhasználó |
 | Webapp, amit a főképernyőre lehet telepíteni, nem App Store-os app | javaslat: natív iOS-apphoz Mac kell, ez Windowson is fejleszthető |
 | A labdakövetés alapja a pingpong-vision (MIT), a szükséges fájlok átmásolásával | javaslat, a felhasználó a licenc ismeretében indította el |
 | Saját, függőség nélküli Node-szerver, fájlokba ment | javaslat: a fotóolvasáshoz és a klipekhez úgyis kell szerver |
@@ -179,3 +180,12 @@ iPhone (kamera.html) --labdamenet, klip--> szerver --élő csatorna--> laptop, t
 - Pörgetést nem mér. A sebesség és az ütésfajta becslés.
 - Párosban a térfelet ismeri fel, a két társat nem különbözteti meg.
 - A klip 5 Mbit/s: becslés szerint 400 MB egy mérkőzés, 4 GB egy teljes forduló. A régi klipeket a program nem törli.
+
+## 8. Meccslapok és tabella
+
+- A forduló sorszáma, a dátum és a játékhely üresen hagyható, mert a papírlapokon is gyakran hiányzik. Egy csoport egy fordulójából több mérkőzés is felvihető.
+- Minden bajnokságnak (szezon, osztály, csoport) külön tabellája van. A csapatszűrő a tabellára nem hat.
+- Pontozás (`public/js/table.js`): győzelem 3, döntetlen 2, vereség 1 pont, holtversenynél a kiírás 7. pontja. Forrás: az ATSK Kupa 2025/2026. évi kiírása, http://csmasz.hu/szabadidos-csb-kiiras/. A 2026/2027-es kiírást nem sikerült elérni, mert a csmasz.hu 2026-12-25-én adatbázishibát adott.
+- A tabella csak a betöltött lapokból számol, ezért nem a hivatalos állás.
+
+**Hivatalos eredmények átvétele: nincs megoldva.** A bajnokság adatai a ponger.hu oldalon vannak. Az oldal robots.txt fájlja (2026-12-08) tiltja az automatikus gyűjtést és másolást, ezért az app nem tölt le onnan semmit. A csb.asztaliteniszezz.hu oldalon ez a bajnokság nem szerepel (a megyei csoport sorsolása nem nyilvános). Megoldás: engedély vagy export a pongertől, illetve az ATSK-tól.

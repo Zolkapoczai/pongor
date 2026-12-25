@@ -223,7 +223,8 @@ details.box summary{cursor:pointer;font-weight:500}
 </div>
 
 <script src="/js/store.js"></script>
-<script>
+<script type="module">
+import {standings} from '/js/table.js';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -233,7 +234,8 @@ const S={db:null,user:null,sample:null,assets:null,canImg:false,editable:true,ro
 
 /* ---------- számítások ---------- */
 const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-const roundId=m=>slug(`${m.season}-${m.cls}-${m.group}-${m.no}`);
+const roundId=m=>slug(`${m.season}-${m.cls}-${m.group}-${m.no||'x'+m.date}-${m.home}-${m.away}`);
+const rdLab=r=>r.no?r.no+'. forduló':'forduló nélkül';
 const fmtDate=s=>s?String(s).split('-').join('. ')+'.':'';
 const fmt=(x,d=1)=>Number(x).toFixed(d).replace('.',',');
 const pct=(a,b)=>a+b?a/(a+b)*100:0;
@@ -260,11 +262,9 @@ const persp=()=>S.flt.team||topTeam(filtered());
 function orient(rounds,team){const out=[];rounds.forEach(r=>{const us=r.home===team?'h':r.away===team?'a':null;if(!us)return;
   allMatches(r).forEach(m=>{const sets=(us==='h'?m.sets:m.sets.map(s=>[s[1],s[0]])).filter(done);
     out.push({r,m,us,sets,ours:(us==='h'?m.hn:m.an),theirs:(us==='h'?m.an:m.hn),theirTeam:us==='h'?r.away:r.home})})});return out}
-function tabella(rounds){const T={};rounds.filter(r=>!isOpen(r)).forEach(r=>{const x=roundRes(r);
-  [[r.home,x.h,x.a,x.sh,x.sa,x.ph,x.pa],[r.away,x.a,x.h,x.sa,x.sh,x.pa,x.ph]].forEach(([n,mp,mo,sw,sl,pw,pl])=>{
-    const t=T[n]||(T[n]={n,g:0,w:0,d:0,l:0,mp:0,mo:0,sw:0,sl:0,pw:0,pl:0});t.g++;t.mp+=mp;t.mo+=mo;t.sw+=sw;t.sl+=sl;t.pw+=pw;t.pl+=pl;
-    if(mp>mo)t.w++;else if(mp<mo)t.l++;else t.d++})});
-  return Object.values(T).sort((x,y)=>y.w-x.w||(y.mp-y.mo)-(x.mp-x.mo)||(y.sw-y.sl)-(x.sw-x.sl))}
+// külön tabella minden bajnokságnak; a félkész forduló a végéig kimarad
+function tabella(rounds){const G={};rounds.filter(r=>!isOpen(r)).forEach(r=>{const k=[r.season,r.cls,r.group].join(' · ');(G[k]=G[k]||[]).push({home:r.home,away:r.away,...roundRes(r)})});
+  return Object.keys(G).sort((a,b)=>a.localeCompare(b,'hu')).map(k=>({k,n:G[k].length,rows:standings(G[k])}))}
 function playerStats(rounds){const P={};
   const get=(n,t)=>{n=cn(n);return P[n]||(P[n]={n,t,w:0,l:0,sw:0,sl:0,pw:0,pl:0,dw:0,dl:0,rs:new Set()})};
   rounds.forEach(r=>allMatches(r).forEach(m=>{const x=matchRes(m.sets);if(!m.sets.some(done))return;
@@ -292,7 +292,7 @@ function issuesFor(D){const out=[];const rows=[{k:'Páros',sets:D.dbl.sets}].con
   else if(decided===10&&(dh!==pts[0]||da!==pts[1]))out.push(`A lapon ${dh}:${da} áll, a szettekből ${pts[0]}:${pts[1]} jön ki. Ellenőrizd a szettek vagy a végeredmény olvasatát.`);
   return {out,pts,decided}}
 function metaIssues(D){const m=D.meta,o=[];
-  [['season','szezon'],['cls','osztály'],['group','csoport'],['no','forduló sorszáma'],['date','dátum'],['venue','játékhely'],['home','hazai csapat'],['away','vendég csapat']].forEach(([k,l])=>{if(!String(m[k]).trim())o.push(l)});
+  [['season','szezon'],['cls','osztály'],['group','csoport'],['home','hazai csapat'],['away','vendég csapat']].forEach(([k,l])=>{if(!String(m[k]).trim())o.push(l)});
   D.hp.forEach((n,i)=>{if(!n.trim())o.push('hazai '+'ABC'[i]+' játékos')});D.ap.forEach((n,i)=>{if(!n.trim())o.push('vendég '+'XYZ'[i]+' játékos')});
   if(m.no&&!(+m.no>=1))o.push('érvényes forduló sorszám');return o}
 
@@ -334,16 +334,18 @@ function renderSummary(){const el=$('v-sum');
     <div class="tile"><b>${sw}:${sl}</b><span>szettarány</span></div>`:''}</div>`;
   h+=`<section><p class="label">Fordulók</p><div class="rcs num">`+R.slice().reverse().map(r=>{const x=roundRes(r);let pill='';
     if(isOpen(r))pill='<span class="pill">folyamatban</span>';else if(P&&(r.home===P||r.away===P)){const us=r.home===P,a=us?x.h:x.a,b=us?x.a:x.h;pill=a>b?'<span class="pill w">győzelem</span>':a<b?'<span class="pill l">vereség</span>':'<span class="pill">döntetlen</span>'}
-    return `<button class="rc" data-round="${esc(r.id)}"><span class="hd"><span>${esc(r.no)}. forduló${r.date?' · '+fmtDate(r.date):''}</span>${pill}</span><span class="sc">${x.h}:${x.a}</span><span class="tm">${esc(r.home)} – ${esc(r.away)}</span><span class="hint">${esc(r.season)} · ${esc(r.group)} · szettek ${x.sh}:${x.sa}</span></button>`}).join('')+`</div></section>`;
-  const T=tabella(R);
-  h+=`<section><p class="label">Tabella</p><div class="card scroll"><table class="num"><thead><tr><th>Csapat</th><th>Forduló</th><th>Gy–D–V</th><th>Mérkőzéspont</th><th>Szett</th><th>Pont</th></tr></thead><tbody>`+
-    T.map(t=>`<tr class="${t.n===P?'me':''}"><td>${esc(t.n)}</td><td>${t.g}</td><td><span class="wl ${t.w?'':'zero'}">${t.w}–${t.d}–${t.l}</span></td><td>${t.mp}:${t.mo}</td><td>${t.sw}:${t.sl}</td><td>${t.pw}:${t.pl}</td></tr>`).join('')+
-    `</tbody></table></div><p class="hint" style="margin-top:6px">A sorrend a megnyert fordulók, majd a mérkőzéspont-különbség szerint áll. A bajnokság saját pontozását nem ismerem, ezért nem számolok táblázatpontot. A folyamatban lévő forduló a végéig kimarad.</p></section>`;
+    return `<button class="rc" data-round="${esc(r.id)}"><span class="hd"><span>${esc(rdLab(r))}${r.date?' · '+fmtDate(r.date):''}</span>${pill}</span><span class="sc">${x.h}:${x.a}</span><span class="tm">${esc(r.home)} – ${esc(r.away)}</span><span class="hint">${esc(r.season)} · ${esc(r.group)} · szettek ${x.sh}:${x.sa}</span></button>`}).join('')+`</div></section>`;
+  // a tabellához a csapatszűrő nem számít, különben az ellenfelek többi eredménye kimaradna
+  const f=S.flt,T=tabella(S.rounds.filter(r=>(!f.season||r.season===f.season)&&(!f.group||r.group===f.group)&&(!f.from||r.no>=+f.from)&&(!f.to||r.no<=+f.to)));
+  const has=t=>t.rows.some(x=>x.n===P);T.sort((a,b)=>has(b)-has(a));
+  h+=`<section><p class="label">Tabella</p>`+T.map(t=>`<p class="sub-h" style="margin:14px 0 6px">${esc(t.k)} <span class="hint">${t.n} betöltött lap</span></p><div class="card scroll"><table class="num"><thead><tr><th>Csapat</th><th>Forduló</th><th>Gy–D–V</th><th>Mérkőzés</th><th>Szett</th><th>Labdamenet</th><th>Pont</th></tr></thead><tbody>`+
+    t.rows.map((x,i)=>`<tr class="${x.n===P?'me':''}"><td>${i+1}. ${esc(x.n)}</td><td>${x.g}</td><td><span class="wl ${x.w?'':'zero'}">${x.w}–${x.d}–${x.l}</span></td><td>${x.mp}:${x.mo}</td><td>${x.sw}:${x.sl}</td><td>${x.pw}:${x.pl}</td><td><b>${x.pts}</b></td></tr>`).join('')+`</tbody></table></div>`).join('')+
+    `<p class="hint" style="margin-top:6px">Pontozás és holtverseny az ATSK Kupa 2025/2026. évi <a href="http://csmasz.hu/szabadidos-csb-kiiras/" target="_blank" rel="noopener">kiírása</a> szerint: győzelem 3, döntetlen 2, vereség 1 pont. Csak a betöltött lapokból számol, ezért nem a bajnokság hivatalos állása.</p></section>`;
   const cr=mine.map(r=>{const x=roundRes(r),us=r.home===P;return{no:r.no,us:us?x.h:x.a,th:us?x.a:x.h}});
   if(cr.length){const W=Math.max(320,cr.length*56+56),H=190,top=14,bot=26,ch=H-top-bot,mx=10,Y=v=>top+ch-v/mx*ch;
     h+=`<section><p class="label">Forma: ${esc(P)}</p><div class="chart scroll"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Fordulónkénti mérkőzéspontok">`+
       [0,5,10].map(v=>`<line class="gl" x1="30" x2="${W-6}" y1="${Y(v)}" y2="${Y(v)}"/><text x="24" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('')+
-      cr.map((c,i)=>{const x0=40+i*56;return `<rect class="b-us" x="${x0}" y="${Y(c.us)}" width="18" height="${Math.max(0,top+ch-Y(c.us))}" rx="3"/><rect class="b-th" x="${x0+20}" y="${Y(c.th)}" width="18" height="${Math.max(0,top+ch-Y(c.th))}" rx="3"/><text x="${x0+19}" y="${H-8}" text-anchor="middle">${esc(c.no)}.</text>`}).join('')+
+      cr.map((c,i)=>{const x0=40+i*56;return `<rect class="b-us" x="${x0}" y="${Y(c.us)}" width="18" height="${Math.max(0,top+ch-Y(c.us))}" rx="3"/><rect class="b-th" x="${x0+20}" y="${Y(c.th)}" width="18" height="${Math.max(0,top+ch-Y(c.th))}" rx="3"/><text x="${x0+19}" y="${H-8}" text-anchor="middle">${c.no?esc(c.no)+'.':'–'}</text>`}).join('')+
       `</svg><div class="lg"><span><i></i>${esc(P)}</span><span><i class="aw"></i>Ellenfél</span></div></div></section>`}
   const ps=playerStats(R);
   h+=`<section><p class="label">Játékosok</p><div class="card scroll"><table class="num"><thead><tr><th>Játékos</th><th>Fordulók</th><th>Egyes gy–v</th><th>Szett</th><th>Pont</th><th>Páros gy–v</th></tr></thead><tbody>`+
@@ -365,7 +367,7 @@ function renderStats(){const el=$('v-stat');
   if(!AM.length){el.innerHTML='<p class="hint">A szűrőknek egyetlen forduló sem felel meg.</p>';return}
   let sw=0,sl=0,ph=0,pa=0,mw=0,ml_=0;AM.forEach(x=>{const r=matchRes(x.sets);sw+=r.h;sl+=r.a;ph+=r.ph;pa+=r.pa;if(r.w>0)mw++;if(r.w<0)ml_++});
   const AS=[];AM.forEach(x=>x.sets.forEach((s,i)=>{if(setWin(s))AS.push({x,s,i,d:Math.abs(s[0]-s[1])})}));
-  const n=AS.length||1,fmtL=x=>`${x.m.dbl?'Páros':x.m.no+'.'} ${esc(x.ours.map(a=>a.split(' ')[0]).join('/'))} – ${esc(x.theirs.map(a=>a.split(' ')[0]).join('/'))} (${esc(x.r.no)}. ford.)`;
+  const n=AS.length||1,fmtL=x=>`${x.m.dbl?'Páros':x.m.no+'.'} ${esc(x.ours.map(a=>a.split(' ')[0]).join('/'))} – ${esc(x.theirs.map(a=>a.split(' ')[0]).join('/'))} (${x.r.no?esc(x.r.no)+'. ford.':esc(fmtDate(x.r.date))})`;
   const rr=AM.length?[...new Set(AM.map(x=>x.r.id))].length:0;
   let o='';
   o+=acard('Csapatmutatók',`${esc(P)} összesített teljesítménye ${rr} fordulón.`,
@@ -403,7 +405,7 @@ function renderRound(){const el=$('v-round'),r=S.rounds.find(x=>x.id===S.roundId
   const x=roundRes(r),M=allMatches(r);let fh=0,fa=0;M.forEach(m=>{const t=matchRes(m.sets);if(t.w>0)fh++;if(t.w<0)fa++});
   const ed=S.editable;
   let h=`<div class="bar"><button class="ghost" data-go="osszesito">← Összesítő</button><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="solid" style="text-decoration:none" href="/elo.html#${esc(r.id)}">${ed?'Élő pontozás':'Élő állás'}</a>${ed?`<a class="ghost" style="text-decoration:none" href="/kamera.html">Kamera</a><button class="ghost" data-edit="${esc(r.id)}">Szerkesztés</button>`+(S.confirmDel?`<button class="ghost danger" id="del-yes">Biztosan törlöm</button><button class="ghost" id="del-no">Mégse</button>`:`<button class="ghost danger" id="del-ask">Törlés</button>`):''}</span></div>`;
-  h+=`<section class="board"><div class="meta"><span>Osztály <b>${esc(r.cls)}</b></span><span>Csoport <b>${esc(r.group)}</b></span><span>Forduló <b>${esc(r.no)}.</b></span><span>Szezon <b>${esc(r.season)}</b></span><span>Dátum <b>${r.date?fmtDate(r.date):'nincs megadva'}</b></span><span>Játékhely <b>${r.venue?esc(r.venue):'nincs megadva'}</b></span></div>
+  h+=`<section class="board"><div class="meta"><span>Osztály <b>${esc(r.cls)}</b></span><span>Csoport <b>${esc(r.group)}</b></span><span>Forduló <b>${r.no?esc(r.no)+'.':'nincs megadva'}</b></span><span>Szezon <b>${esc(r.season)}</b></span><span>Dátum <b>${r.date?fmtDate(r.date):'nincs megadva'}</b></span><span>Játékhely <b>${r.venue?esc(r.venue):'nincs megadva'}</b></span></div>
     <div class="versus"><div class="team"><small>Hazai</small><h2>${esc(r.home)}</h2></div><div class="final num"><span>${fh}</span><span class="net"></span><span>${fa}</span></div><div class="team away"><small>Vendég</small><h2>${esc(r.away)}</h2></div></div>
     <div class="totals num"><span>Szettek <b>${x.sh}:${x.sa}</b></span><span>Labdamenetek <b>${x.ph}:${x.pa}</b></span>${r.decl&&r.decl.h!==''&&r.decl.h!=null?`<span>A lapon <b>${esc(r.decl.h)}:${esc(r.decl.a)}</b></span>`:''}${r.sub&&r.sub.name?`<span>Csere <b>${esc(r.sub.name)}</b> (${r.sub.team==='home'?'hazai':'vendég'}, ${esc(r.sub.match)}. mérkőzés)</span>`:''}</div></section>`;
   h+=`<div class="bar"><div class="tabs" role="tablist"><button id="rt-grid" aria-selected="${S.rtab==='grid'}">Rács</button><button id="rt-order" aria-selected="${S.rtab==='order'}">Játéksorrend</button></div></div>
@@ -430,10 +432,10 @@ function renderRound(){const el=$('v-round'),r=S.rounds.find(x=>x.id===S.roundId
 /* ---------- új forduló / szerkesztés ---------- */
 function latest(){return S.rounds.slice().sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||''))||byNo(b,a))[0]}
 function newDraft(){const l=latest();
-  return{meta:{season:l?l.season:'',cls:l?l.cls:'',group:l?l.group:'',no:l?String(+l.no+1):'',date:'',venue:'',home:l?l.home:'',away:l?l.away:''},
+  return{meta:{season:l?l.season:'',cls:l?l.cls:'',group:l?l.group:'',no:l&&l.no?String(l.no+1):'',date:'',venue:'',home:l?l.home:'',away:l?l.away:''},
     hp:l?l.hp.slice():['','',''],ap:l?l.ap.slice():['','',''],sub:{team:'',name:'',match:''},
     dbl:{h:['',''],a:['',''],sets:[]},sg:SINGLES.map(([h,a],i)=>({h,a,no:i+1,sets:[]})),decl:{h:'',a:''},unsure:[],photo:null,photoId:'',source:'manual',snap:null,notes:'',stage:1,editing:null,edits:[],ack:false,focus:null}}
-function draftFrom(r){const D=newDraft();D.meta={season:r.season,cls:r.cls,group:r.group,no:String(r.no),date:r.date||'',venue:r.venue||'',home:r.home,away:r.away};
+function draftFrom(r){const D=newDraft();D.meta={season:r.season,cls:r.cls,group:r.group,no:r.no?String(r.no):'',date:r.date||'',venue:r.venue||'',home:r.home,away:r.away};
   D.hp=r.hp.slice();D.ap=r.ap.slice();D.sub=r.sub?{team:r.sub.team,name:r.sub.name,match:String(r.sub.match)}:{team:'',name:'',match:''};
   D.dbl={h:(r.dbl.h||['','']).slice(),a:(r.dbl.a||['','']).slice(),sets:clone(r.dbl.sets||[])};
   D.sg=r.sg.map(m=>({h:m.h,a:m.a,no:m.no,sets:clone(m.sets||[])}));D.decl={h:r.decl&&r.decl.h!=null?r.decl.h:'',a:r.decl&&r.decl.a!=null?r.decl.a:''};
@@ -446,7 +448,7 @@ function renderNew(){const D=S.D,el=$('v-new');
   if(!S.editable){el.innerHTML='<div class="empty"><h3>Csak megtekintés</h3><p>Ebben a nézetben nincs jogosultságod fordulót felvinni vagy szerkeszteni.</p></div>';return}
   const m=D.meta,v=(k)=>esc(m[k]);
   const f=(id,l,val,type,extra)=>`<label>${l}<input id="${id}" type="${type||'text'}" value="${esc(val)}" ${extra||''}></label>`;
-  let h=`<section class="step"><h2>1. Alapadatok<span>${D.editing?'szerkesztés':'minden mező kötelező'}</span></h2>
+  let h=`<section class="step"><h2>1. Alapadatok<span>${D.editing?'szerkesztés':'forduló, dátum és játékhely nélkül is menthető, ha a lapon üres'}</span></h2>
    <div class="fld">${f('m-season','Szezon',m.season,'text','placeholder="2026/2027"')}${f('m-cls','Osztály',m.cls)}${f('m-group','Csoport',m.group,'text','placeholder="C/2"')}${f('m-no','Forduló sorszáma',m.no,'number','min="1" inputmode="numeric"')}${f('m-date','Dátum',m.date,'date')}${f('m-venue','Játékhely',m.venue)}</div>
    <div class="fld wide">${f('m-home','Hazai csapat',m.home)}${f('m-away','Vendég csapat',m.away)}</div>
    <p class="sub-h">Hazai játékosok</p><div class="fld">${['A','B','C'].map((k,i)=>f('hp'+i,k+' játékos',D.hp[i])).join('')}</div>
@@ -474,7 +476,7 @@ function wireNew(){const D=S.D,m=D.meta;
   $('manual').addEventListener('click',()=>{D.stage=3;D.source=D.photo?'photo':'manual';$('step3').hidden=false;renderReview();$('step3').scrollIntoView({behavior:'smooth',block:'start'})})}
 function refreshStep1(){const D=S.D,miss=metaIssues(D);
   const dup=S.rounds.find(r=>r.id===roundId(D.meta)&&r.id!==D.editing);
-  $('m-warn').innerHTML=(miss.length?`<p class="hint">Hiányzik: ${esc(miss.join(', '))}.</p>`:'')+(dup?`<div class="msg">Már van ilyen forduló (${esc(D.meta.no)}. forduló, ${esc(D.meta.group)}). Azt nyisd meg szerkesztésre, ez így nem menthető.</div>`:'');
+  $('m-warn').innerHTML=(miss.length?`<p class="hint">Hiányzik: ${esc(miss.join(', '))}.</p>`:'')+(dup?`<div class="msg">Már van ilyen forduló (${esc(rdLab(D.meta))}, ${esc(D.meta.home)} – ${esc(D.meta.away)}). Azt nyisd meg szerkesztésre, ez így nem menthető.</div>`:'');
   const ok=!miss.length;$('read').disabled=!(ok&&D.photo&&S.sample&&S.canImg&&!S.ctl);$('manual').disabled=!ok;if(D.stage>=3)updReview()}
 function refreshPhoto(){const D=S.D,t=$('thumb');if(S.photoUrl){URL.revokeObjectURL(S.photoUrl);S.photoUrl=''}
   if(D.photo){S.photoUrl=URL.createObjectURL(D.photo);t.src=S.photoUrl;t.hidden=false;$('drop-t').textContent=D.photo.name||'Fotó kiválasztva'}else{t.hidden=true;$('drop-t').textContent='Húzd ide a fotót, vagy válaszd ki.'}
@@ -565,10 +567,9 @@ function buildRound(D){const m=D.meta,cs=a=>(a||[]).filter(done).map(s=>[s[0],s[
   const rr=allMatches(r);r.unsure=D.unsure.filter(u=>{const mm=rr.find(q=>q.key===u.m);const s=mm&&mm.sets[u.i];return s&&s[0]===u.v[0]&&s[1]===u.v[1]}).map(u=>({m:u.m,i:u.i,v:u.v,note:u.note||''}));
   return clone(r)}
 async function saveRound(){const D=S.D;if(D.saving)return;D.saving=true;$('save').disabled=true;$('sv-msg').textContent='Mentés…';
-  try{const r=buildRound(D),id=roundId(r);
+  try{const r=buildRound(D),id=D.editing||roundId(r); // az azonosító nem változik, erre hivatkoznak a labdamenetek és az élő állás linkje
     if(D.photo&&S.assets){try{const up=await S.assets.upload(D.photo);r.photoId=up.id}catch(e){showMsg('A fotót nem sikerült eltárolni ('+(e&&e.code||'hiba')+'), a forduló fotó nélkül mentődik.','')}}
     await S.db.doc('rounds/'+id).set(r);
-    if(D.editing&&D.editing!==id)await S.db.doc('rounds/'+D.editing).delete(D.rev);
     S.D=null;showMsg('A forduló mentve.','ok');go('fordulo-'+id)}
   catch(e){D.saving=false;$('sv-msg').textContent='';showMsg('A mentés nem sikerült: '+(e&&e.code||'hiba')+'. Az adatok az oldalon megmaradtak, próbáld újra.','err');updReview()}}
 
