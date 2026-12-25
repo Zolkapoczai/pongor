@@ -110,6 +110,15 @@ function applyLive(r, b) {
   }
   one(b.op, ["point", "fix", "remove", "answer", "approve"], "művelet");
   if (!l) throw new Fail(409, "Ez a mérkőzés még nem indult el.");
+  const answer = (x, w) => { l.ask.splice(l.ask.indexOf(x), 1); if (w != null) insert(l, cleanPoint({ w, src: "camera", rally: x.rally, t: x.t, clip: x.clip })); };
+  if (b.op === "point" && b.src !== "camera") { // a kamera már jelentette ezt a labdamenetet: a koppintás eldönti vagy javítja, nem lesz belőle két pont
+    const near = (x) => Math.abs(Date.now() - Date.parse(x.t)) < TAP_S * 1000, q = l.ask.findLast(near), p = l.points.findLast((x) => x.src === "camera" && near(x));
+    if (q || p) {
+      const w = one(b.w, ["h", "a"], "pont");
+      if (q && !(p?.t > q.t)) answer(q, w); else Object.assign(p, { w, sure: true });
+      return refresh(r, b.match);
+    }
+  }
   if (b.n !== l.points.length) throw new Fail(409, "Közben más is rögzített pontot. Nézd meg az állást.");
   if (b.op === "point") {
     if (score(l).winner) throw new Fail(409, "A mérkőzés már véget ért.");
@@ -117,10 +126,9 @@ function applyLive(r, b) {
     l.points.push(cleanPoint({ w: b.w, src: b.src, sure: b.sure }));
   } else if (b.op === "approve") l.points.forEach((p) => { p.sure = true; });
   else if (b.op === "answer") { // kérdéses labdamenet: valakié a pont, vagy nem volt pont (w: null)
-    const q = l.ask.findIndex((x) => x.rally === b.rally);
-    if (q < 0) throw new Fail(409, "Erre már válaszolt valaki.");
-    const [{ rally, t, clip }] = l.ask.splice(q, 1);
-    if (b.w != null) insert(l, cleanPoint({ w: b.w, src: "camera", rally, t, clip }));
+    const q = l.ask.find((x) => x.rally === b.rally);
+    if (!q) throw new Fail(409, "Erre már válaszolt valaki.");
+    answer(q, b.w);
   } else {
     const i = int(b.i, 0, l.points.length - 1, "pont");
     if (b.op === "remove") l.points.splice(i, 1);
@@ -132,7 +140,7 @@ function applyLive(r, b) {
 const insert = (l, p) => { const i = l.points.findIndex((q) => q.t > p.t); l.points.splice(i < 0 ? l.points.length : i, 0, p); };
 function refresh(r, key) { settle(r.live[key]); holder(r, key).sets = score(r.live[key]).sets; }
 
-const TAP_S = 5; // ennyin belül a kézzel koppintott pont és a kamera labdamenete ugyanaz
+const TAP_S = 8; // ennyin belül a kézzel koppintott pont és a kamera labdamenete ugyanaz; ökölszabály, a kétfős módban oda kell lépni a tablethez
 function addRally(r, b, rally) {
   const l = r.live[b.match], t = new Date(Date.now() - num(b.ago ?? 0, 0, 86400, "késés") * 1000).toISOString();
   if (score(l).winner && !l.points.some((p) => p.sure === false)) throw new Fail(409, "A mérkőzés már véget ért.");

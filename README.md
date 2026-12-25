@@ -77,6 +77,13 @@ Aki egyszer belépett, azon az eszközön egy évig szerkeszthet. A link mindenk
 
 A `/kijelzo.html` egy tabletre vagy fekvő telefonra való, messziről olvasható tábla. Belépés nélkül nézhető, és mindig az éppen élő meccset mutatja. Az élő pontozás és a nyitóoldal alján az „Eredményjelző” gomb nyitja. Érintésre előjön a felső sáv a vissza és a teljes képernyő gombbal. iPhone-on a böngésző kerete csak akkor tűnik el, ha az app a kezdőképernyőről indul.
 
+**Kétfős mód**, ha nincs, aki pontozzon: belépve a felső sáv „Kétfős mód” gombja kapcsolja, és az eszköz megjegyzi.
+
+- Aki nyerte a pontot, a saját neve alá koppint. A tábla nem cserél térfelet, a név és a szín számít.
+- Ha a kamera nem tudja eldönteni a labdamenetet, a tábla megkérdezi, kié a pont. Addig nem számít bele az állásba.
+- Ha a kamera már megadta a pontot, a 8 másodpercen belüli koppintás azt erősíti meg vagy javítja, nem ad hozzá újat. Ez az élő pontozásra is igaz.
+- Minden pontnál hang szól, a két játékosé más magasságú. A felső sáv a tábla közepére koppintva jön elő.
+
 ## Tesztek
 
 ```
