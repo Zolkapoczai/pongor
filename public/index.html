@@ -55,6 +55,9 @@ button{cursor:pointer}
 .ghost.danger{color:var(--lose);border-color:var(--lose)}
 .solid{border:0;border-radius:10px;padding:9px 18px;background:var(--primary);color:var(--surface);font-weight:600}
 .solid:disabled,.ghost:disabled{opacity:.45;cursor:not-allowed}
+.quick{display:flex;flex-wrap:wrap;gap:10px}
+.quick>*{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.quick .ghost{color:var(--ink);font-weight:600}
 .msg{font-size:13px;border-radius:8px;padding:8px 12px;background:var(--warn-bg);color:var(--warn)}
 .msg.ok{background:var(--win-bg);color:var(--win)}
 .msg.err{background:var(--lose-bg);color:var(--lose)}
@@ -212,6 +215,7 @@ details.box summary{cursor:pointer;font-weight:500}
       <button id="nav-uj-fordulo">Új forduló</button>
     </nav>
   </header>
+  <div class="quick"><button class="solid" id="q-live">Élő meccs</button><a class="ghost" href="/kamera.html">Kamera</a></div>
   <div id="status"></div>
 
   <div id="flt-wrap"><div id="flt"></div></div>
@@ -594,6 +598,11 @@ document.addEventListener('click',e=>{
   const ad=e.target.closest('[data-alias-del]');if(ad){const map={...S.aliases};delete map[ad.dataset.aliasDel];writeAliases(map)}});
 $('nav-osszesito').addEventListener('click',()=>go('osszesito'));$('nav-kimutatasok').addEventListener('click',()=>go('kimutatasok'));
 $('nav-uj-fordulo').addEventListener('click',()=>{if(S.D&&S.D.editing)S.D=null;go('uj-fordulo')});
+// az a forduló, amit a kamera figyel, különben a legutóbb mentett félkész
+$('q-live').addEventListener('click',()=>{const o=S.rounds.filter(isOpen),r=o.find(x=>S.active&&x.id===S.active.round)||o.sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||'')))[0];
+  if(r){location.href='/elo.html#'+r.id;return}
+  if(S.editable){if(S.D&&S.D.editing)S.D=null;go('uj-fordulo')}
+  showMsg(S.editable?'Most nincs élő meccs. Vedd fel itt a fordulót, az eredményt hagyd üresen, és mentsd el. Utána az „Élő pontozás” gombbal indul.':'Most nincs élő meccs.','')});
 window.addEventListener('hashchange',route);
 
 /* ---------- indulás ---------- */
@@ -610,6 +619,7 @@ async function init(){route();
   if(sample&&sample.limits){try{const l=await sample.limits();S.canImg=!!(l&&l.images)}catch(e){S.canImg=false}}
   $('nav-uj-fordulo').hidden=!S.editable;$('login').hidden=S.editable;
   if(!db){clearTimeout(timer);S.loaded=true;showMsg('A tartós tárolás ebben a nézetben nem érhető el, a fordulók nem jelennek meg.','err');renderViews();return}
+  c.onState(s=>{S.active=s.active});
   db.collection('rounds').onSnapshot(snap=>{clearTimeout(timer);S.rounds=snap.docs.map(d=>({...d.data(),id:d.id}));S.loaded=true;if(!snap.metadata.fromCache||S.rounds.length)showMsg('','');afterData()},
     err=>{clearTimeout(timer);S.loaded=true;S.loadErr=err&&err.code||'hiba';showMsg('A fordulók betöltése nem sikerült ('+S.loadErr+').','err');renderViews()});
   db.doc('meta/aliases').onSnapshot(snap=>{S.aliases=snap.exists?((snap.data()||{}).map||{}):{};afterData()},()=>{});

@@ -86,6 +86,8 @@ test("játéksorrend és nevek a cserével együtt", () => {
   assert.deepEqual(names(r, "2"), { h: ["Második"], a: ["Ipszilon"] });
   assert.deepEqual(names(r, "5"), { h: ["Csere"], a: ["Iksz"] });
   assert.deepEqual(names(r, "7"), { h: ["Harmadik"], a: ["Ipszilon"] });
+  const blank = { ...r, home: "Hazai SE", away: "Vendég SK", dbl: { h: ["", ""], a: ["", "Zé"] } };
+  assert.deepEqual(names(blank, "P"), { h: ["Hazai SE"], a: ["Zé"] }, "kitöltetlen páros: a csapat neve");
 });
 
 test("a kamera térfelet lát, abból lesz játékos, szettcsere után fordítva", () => {
