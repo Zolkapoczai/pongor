@@ -38,10 +38,11 @@ export function score(live) {
 }
 
 export function names(round, key) {
-  if (key === "P") return { h: round.dbl?.h ?? [], a: round.dbl?.a ?? [] };
+  const known = (list, team) => { const l = list.filter(Boolean); return l.length ? l : [team]; }; // a párost gyakran csak a meccs előtt írják be
+  if (key === "P") return { h: known(round.dbl?.h ?? [], round.home), a: known(round.dbl?.a ?? [], round.away) };
   const m = MATCHES.find((x) => x.key === key), sub = round.sub;
   const pick = (team, list, i) => [sub && sub.team === team && String(sub.match) === key ? sub.name : list[i]];
-  return { h: pick("home", round.hp, "ABC".indexOf(m.h)), a: pick("away", round.ap, "XYZ".indexOf(m.a)) };
+  return { h: known(pick("home", round.hp, "ABC".indexOf(m.h)), round.home), a: known(pick("away", round.ap, "XYZ".indexOf(m.a)), round.away) };
 }
 
 // Ki áll most a kamera képén bal oldalon. A live.left az első szett kezdetére vonatkozik.
