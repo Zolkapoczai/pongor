@@ -37,16 +37,27 @@ test("gyenge adogatásra és pontsorozatra tanács, számmal; az ellenfélnek di
   assert.ok(r.h.advice.tips.length <= 3);
 });
 
-test("fonák hiba, kiszámítható irány és lassulás a kamera adataiból", () => {
-  const rallies = {}, points = many(16, (i) => {
-    rallies["r" + i] = { dur: 2, bounces: [{ side: "left", x: 0.2, y: 0.5 }, { side: "right", x: 0.95, y: 0.9 }],
-      shots: [shot("left", 20, "fh", "serve"), shot("right", 30, "fh"), shot("left", i < 8 ? 50 : 30, "fh"), shot("right", 30, "fh"), shot("left", i < 8 ? 50 : 30, i % 2 ? "bh" : "bh")] };
-    return point(i % 2 ? "a" : "a", "r" + i);
-  }).slice(0, 10);
+test("fonák hibák: a fonák gyakorlását tanácsolja", () => {
+  const rallies = {}, points = many(10, (i) => {
+    rallies["r" + i] = { dur: 2, bounces: [], shots: [shot("left", null, "fh"), shot("right", null, "fh"), shot("left", null, "bh")] };
+    return point("a", "r" + i);
+  });
   const r = analyse(live(points), rallies);
   assert.equal(r.h.errorsBy.bh, 10);
-  assert.equal(r.h.long, 10);
   assert.match(texts(r.h), /fonák ütésedet gyakorold/);
+});
+
+test("kiszámítható irány és lassulás: pontosan ez a két tanács, változatos játékra egyik sem", () => {
+  // felváltva nyernek, így más szabály nem szólal meg
+  const play = (speed, y) => {
+    const rallies = {}, points = many(16, (i) => {
+      rallies["r" + i] = { dur: 2, bounces: [{ side: "left", x: 0.1, y: 0.5 }, { side: "right", x: 0.95, y: y(i) }], shots: [shot("right"), shot("left", speed(i))] };
+      return point(i % 2 ? "a" : "h", "r" + i);
+    });
+    return analyse(live(points), rallies).h.advice.tips.map((t) => t.text).sort();
+  };
+  assert.deepEqual(play((i) => (i < 8 ? 50 : 30), () => 0.9), ["Oszd be az erődet, a végére lassultak az ütéseid.", "Változtasd az irányt, most kiszámítható."]);
+  assert.deepEqual(play(() => 40, (i) => (i % 4 < 2 ? 0.9 : 0.1)), []);
 });
 
 test("a tanács a legkiugróbb hármat adja, a hosszú labdamenet külön számít", () => {
