@@ -132,7 +132,8 @@ function renderRest(live, s, sets, n) {
   if (live) {
     const P = live.points, link = `<a class="btn ${s.winner ? "fo" : ""}" href="/elemzes.html#${id}/${key}">${ico("grafikon")}${s.winner ? "Részletes elemzés" : "Elemzés"}</a>`;
     if (s.winner) h += `<div class="vege"><h2>${esc(n[s.winner])} nyert</h2><p>Ezt vidd magaddal a következő meccsre${P.some((p) => !p.sure) ? ". Van még jóváhagyásra váró pont, a tanács változhat" : ""}.</p></div>${adviceHtml(analyse(live, rallies), n)}`;
-    h += `<div class="sor" style="justify-content:space-between">${s.winner ? "" : camLine()}${P.length ? link : ""}</div>`;
+    const mine = active?.round === id && active.match === key; // az éppen élő meccsnél a kijelző magától megy tovább a következőre
+    h += `<div class="sor" style="justify-content:space-between">${s.winner ? "" : camLine()}<span class="sor"><a class="btn" href="/kijelzo.html${mine ? "" : `#${id}/${key}`}">${ico("teljes")}Eredményjelző</a>${P.length ? link : ""}</span></div>`;
     if (s.winner && canEdit) h += `<div class="sor"><button class="btn" data-op="remove" data-i="${P.length - 1}" ${off()}>${ico("undo")}Utolsó pont visszavonása</button></div>`;
     const idx = P.map((_, i) => i).reverse().slice(0, showAll ? undefined : 6);
     if (P.length) h += `<section class="panel"><h2>Pontok</h2><ul class="pontok">${idx.map((i) => {

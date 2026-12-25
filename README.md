@@ -73,6 +73,10 @@ Aki egyszer belépett, azon az eszközön egy évig szerkeszthet. A link mindenk
 | `FFMPEG`, `PONGO_FONT` | magától megkeresi | az ffmpeg és az eredményjelző betűtípusának helye |
 | `PONGO_KOD` | nincs | szerkesztői kód a fájl helyett, 10-64 betű, szám vagy kötőjel |
 
+## Eredményjelző az asztal mellé
+
+A `/kijelzo.html` egy tabletre vagy fekvő telefonra való, messziről olvasható tábla. Belépés nélkül nézhető, és mindig az éppen élő meccset mutatja. Az élő pontozás és a nyitóoldal alján az „Eredményjelző” gomb nyitja. Érintésre előjön a felső sáv a vissza és a teljes képernyő gombbal. iPhone-on a böngésző kerete csak akkor tűnik el, ha az app a kezdőképernyőről indul.
+
 ## Tesztek
 
 ```

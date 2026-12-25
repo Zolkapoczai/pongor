@@ -60,7 +60,8 @@ public/js/analysis.js   meccselemzés és tanácsok, public/js/report.js mutatja
 public/kep, public/video  a tervcsomag nyitóképe, és a belőle készült 6 mp-es néma videó
 public/jatekosok.html   játékosok és profiljuk a felvett egyesekből
 public/naplo.html       a Meccslap-napló: csapatmeccsek lapjai, tabella, kimutatások
-public/elo.html         élő pontozó, eredményjelző és pont jóváhagyás
+public/elo.html         élő pontozó és pont jóváhagyás
+public/kijelzo.html     teljes képernyős, lapozós eredményjelző az asztal mellé, public/js/lapozo.js a lapozó szám
 public/js/rules.js      szabálymotor, a szerver és a böngésző is ezt használja
 public/js/store.js      adatréteg a böngészőben (a claude.ai adatbázisa helyett)
 public/belepes.html     belépés rövid kóddal vagy linkkel
