@@ -17,8 +17,8 @@ const round = (over = {}) => ({
   sub: null, decl: null, source: "manual", notes: "", edits: [], photoId: "", savedAt: "2026-12-25T10:00:00Z", unsure: [], ...over,
 });
 
-async function start(t, dir = fs.mkdtempSync(path.join(os.tmpdir(), "pongo-"))) {
-  const srv = createServer({ dir, code: CODE });
+async function start(t, dir = fs.mkdtempSync(path.join(os.tmpdir(), "pongo-")), pin) {
+  const srv = createServer({ dir, code: CODE, pin });
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${srv.address().port}`;
   const close = () => new Promise((r) => { srv.close(r); srv.closeAllConnections(); });
@@ -51,6 +51,25 @@ test("kód nélkül nem lehet írni, rossz kóddal nem lehet belépni", async (t
   assert.deepEqual((await s.call("GET", "/api/me", null, {})).body, { edit: false });
   assert.deepEqual((await s.call("GET", "/api/me")).body, { edit: true });
   assert.match(s.login.headers.get("set-cookie"), /HttpOnly; SameSite=Strict/);
+});
+
+test("rövid kód: csak belépni jó, és 20 hibás próba után egy napig nem fogadja el", async (t) => {
+  const s = await start(t, undefined, "4321"), login = (code) => s.call("POST", "/api/login", { code }, {});
+  const ok = await fetch(s.base + "/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: "4321" }) });
+  assert.equal(ok.status, 200);
+  assert.match(ok.headers.get("set-cookie"), new RegExp(`^pongo=${CODE};`), "a sütiben a hosszú kód van");
+  assert.deepEqual((await s.call("GET", "/api/me", null, { cookie: "pongo=4321" })).body, { edit: false }, "sütiként a rövid kód nem jó, ott nincs próbálkozási korlát");
+  for (let i = 0; i < 20; i++) assert.equal((await login(String(1000 + i))).status, 401);
+  assert.equal((await login("4321")).status, 429);
+  assert.equal((await login(CODE)).status, 200, "a belépő link ilyenkor is jó");
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 25 * 3600 * 1000 });
+  assert.equal((await login("4321")).status, 200, "másnap újra jó");
+});
+
+test("rövid kód nélkül csak a hosszú jó, hibás rövid kóddal nem indul el", async (t) => {
+  const s = await start(t);
+  for (const code of ["", "4321", null]) assert.equal((await s.call("POST", "/api/login", { code }, {})).status, 401);
+  assert.throws(() => createServer({ dir: s.dir, code: CODE, pin: "12" }), /4-12 számjegy/);
 });
 
 test("a mentett forduló újraindítás után is megvan", async (t) => {

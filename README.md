@@ -11,7 +11,7 @@ npm install
 npm start
 ```
 
-Ezután: http://localhost:8080. Szerkeszteni a belépő linkkel lehet, nélküle csak nézni.
+Ezután: http://localhost:8080. Szerkeszteni belépés után lehet, addig csak nézni.
 
 ## Elérés az internetről
 
@@ -23,20 +23,22 @@ tailscale funnel --bg 8080
 
 A címet a `tailscale funnel status` írja ki, kikapcsolás: `tailscale funnel reset`. Az app csak addig érhető el, amíg a szerver fut, és a laptop nem alszik el. Aki ismeri a címet, belépés nélkül is látja a neveket és az eredményeket; a fotókhoz, klipekhez és a szerkesztéshez be kell lépni.
 
-## Belépő link a tesztelőknek
+## Belépés
 
-Kódot senkinek sem kell beírnia. Ez a vágólapra teszi a linket, amit elküldhetsz; aki egyszer megnyitja, azon az eszközön egy évig szerkeszthet:
+**Rövid kód:** írj 4-12 számjegyet a `data/pin.txt` fájlba, és indítsd újra a szervert. 20 hibás próbálkozás után egy napig (vagy a szerver újraindításáig) nem fogadja el, mert a cím az interneten van.
+
+**Belépő link:** kódbeírás nélkül léptet be, és a rövid kód letiltása alatt is jó. Ez a vágólapra teszi:
 
 ```powershell
 Set-Clipboard ("https://pongo.tail6a19e1.ts.net/belepes.html#" + (Get-Content "data\kod.txt" -Raw).Trim())
 ```
 
-A link mindenkinek ugyanaz, ezért csak annak küldd el, aki szerkeszthet. Visszavonás: töröld a `data/kod.txt` fájlt, és indítsd újra a szervert; ekkor minden régi link és belépés érvénytelen.
+Aki egyszer belépett, azon az eszközön egy évig szerkeszthet. A link mindenkinek ugyanaz, ezért csak annak küldd el, aki szerkeszthet. Visszavonás: töröld a `data/kod.txt` fájlt, és indítsd újra a szervert; ekkor minden régi link és belépés érvénytelen.
 
 ## Meccs közben
 
 1. A másik eszközön: forduló, „Élő pontozás”, mérkőzés, első adogató, ki áll a képen bal oldalon, „Mérkőzés indítása”.
-2. Az állványos telefonon: belépő link, majd `/kamera.html`, „Kamera indítása”, a négy pont az asztal sarkaira. A felső sor szól, ha a telefon rossz helyen, ferdén vagy remegve áll. Végül „Kész, figyelj”. Az iPhone csak https-címen enged kamerát.
+2. Az állványos telefonon: belépés, majd `/kamera.html`, „Kamera indítása”, a négy pont az asztal sarkaira. A felső sor szól, ha a telefon rossz helyen, ferdén vagy remegve áll. Végül „Kész, figyelj”. Az iPhone csak https-címen enged kamerát.
 3. A másik eszközön jóváhagyod a pontokat a klip alapján. Ha a következő mérkőzést elindítod, a kamera magától átáll rá.
 4. A végén „Meccsvideó készítése”, letöltés, feltöltés a YouTube-ra.
 

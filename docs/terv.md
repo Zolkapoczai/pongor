@@ -54,7 +54,7 @@ public/index.html       a Meccslap-napló, a claude.ai-függés nélkül
 public/elo.html         élő pontozó és eredményjelző
 public/js/rules.js      szabálymotor, a szerver és a böngésző is ezt használja
 public/js/store.js      adatréteg a böngészőben (a claude.ai adatbázisa helyett)
-public/belepes.html     belépés a kapott linkkel
+public/belepes.html     belépés rövid kóddal vagy linkkel
 test/rules.test.js
 test/server.test.js
 data/                   fordulók, fotók, szerkesztői kód (nem kerül verziókezelésbe)
@@ -94,7 +94,7 @@ A `point`, `fix` és `remove` küldi, hány pontot látott a küldő (`n`). Ha k
 - A felület nyelve magyar. A meglévő színek és betűk maradnak.
 - Szabályok: MOATSZ szabálykönyv 2024, 2.11, 2.12, 2.13. A mérkőzés 3 nyert szettig tart.
 - A szerver alapból csak a saját gépen érhető el (`127.0.0.1`), kifelé külön kell megnyitni (`HOST`).
-- A lap neveket tartalmaz: keresőből kizárva (`noindex`), a fotók és aláírások csak belépve láthatók. A felhasználó döntése (2026-12-25): kódbeírás helyett belépő link.
+- A lap neveket tartalmaz: keresőből kizárva (`noindex`), a fotók és aláírások csak belépve láthatók. A felhasználó döntése (2026-12-25): rövid, számjegyes kód vagy belépő link; napi 20 hibás próbálkozás után a rövid kód letilt.
 
 ### Amire külön figyelünk
 
