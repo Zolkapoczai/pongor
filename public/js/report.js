@@ -10,7 +10,7 @@ export const tipsHtml = ({ good, tips }, few) => `<ul class="tippek">${good.map(
 
 /* ---------- rövid tanácsok, játékosonként ---------- */
 export function adviceHtml(r, n) {
-  const one = (w, cls) => `<div class="${cls}"><h3>${esc(n[w])}</h3>${tipsHtml(r[w].advice, r.flow.length < 20)}</div>`;
+  const one = (w, cls) => `<div class="panel ${cls}"><h3>${esc(n[w])}</h3>${tipsHtml(r[w].advice, r.flow.length < 20)}</div>`;
   return `<section aria-label="Tanácsok"><div class="ket tanacs">${one("h", "bal")}${one("a", "jobb")}</div></section>`;
 }
 

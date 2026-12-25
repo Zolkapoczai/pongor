@@ -11,7 +11,7 @@ test("minden oldalon ott a közös arculat és fejléc, és minden hivatkozott f
   const srv = createServer({ dir: fs.mkdtempSync(path.join(os.tmpdir(), "pongo-")), code: "teszt-kod-1234" });
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   t.after(() => { srv.close(); srv.closeAllConnections(); });
-  const base = `http://127.0.0.1:${srv.address().port}`, wanted = new Set(["/js/report.js", "/js/analysis.js", "/kep/labda.jpg"]);
+  const base = `http://127.0.0.1:${srv.address().port}`, wanted = new Set(["/js/report.js", "/js/analysis.js", "/kep/uto.jpg"]);
   for (const f of pages) {
     const html = fs.readFileSync(path.join(PUBLIC, f), "utf8");
     assert.match(html, /href="\/arculat\.css"/, f);
@@ -20,6 +20,7 @@ test("minden oldalon ott a közös arculat és fejléc, és minden hivatkozott f
   }
   for (const url of wanted) assert.equal((await fetch(base + url, { headers: { range: "bytes=0-0" } })).status < 400, true, url);
   assert.match((await fetch(base + "/arculat.css")).headers.get("content-type"), /text\/css/);
+  assert.equal((await fetch(base + "/favicon.svg")).headers.get("content-type"), "image/svg+xml", "más típussal a böngésző nem rajzolja ki");
   // a Safari csak akkor játssza le a videót, ha részletekben is kérhető
   const part = await fetch(base + "/video/hero.mp4", { headers: { range: "bytes=0-99" } });
   assert.deepEqual([part.status, part.headers.get("content-type"), (await part.arrayBuffer()).byteLength], [206, "video/mp4", 100]);

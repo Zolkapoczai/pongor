@@ -315,6 +315,34 @@ test("a klipekből meccsvideó készül", { skip: spawnSync("ffmpeg", ["-version
   assert.ok(Math.abs(dur - 6.2) < 0.3, "hossz: " + dur); // 2 x (1 + 1.5 + 0.6)
 });
 
+test("fénykép, ország, klub és címer: kóddal állítható, a képe nyilvános, a meccslap fotója nem", async (t) => {
+  const s = await start(t), up = async () => (await (await fetch(s.base + "/api/blobs", { method: "POST", headers: { "content-type": "image/png", cookie: s.login.headers.get("set-cookie").split(";")[0] }, body: PNG })).json()).id;
+  const photo = await up(), sheet = await up(), put = (b, h) => s.call("PUT", "/api/face", b, h).then((r) => r.status);
+  assert.equal(await put({ kind: "players", name: "Aa Bb", photo }, {}), 401);
+  assert.equal(await put({ kind: "players", name: " Áa Bb ", photo, country: "HUN", club: "KSI", more: 1 }), 200);
+  assert.equal(await put({ kind: "teams", name: "FTC", photo, club: "x" }), 200);
+  assert.deepEqual((await s.state()).faces, { players: { "áa bb": { photo, country: "HUN", club: "KSI" } }, teams: { ftc: { photo } } });
+  assert.equal((await fetch(`${s.base}/_kep/${photo}`)).status, 200);
+  assert.equal((await fetch(`${s.base}/_kep/${sheet}`)).status, 404);
+  assert.equal((await fetch(`${s.base}/_blob/${photo}`)).status, 401);
+  for (const b of [{ kind: "x", name: "a" }, { kind: "players", name: " " }, { kind: "players", name: "a", photo: "../../server" }, { kind: "players", name: "__proto__", club: "x" }]) assert.equal(await put(b), 400);
+  assert.equal(await put({ kind: "teams", name: "ftc" }), 200);
+  assert.deepEqual((await s.state()).faces.teams, {});
+});
+
+test("a kamera a labda útját is elmenti", async (t) => {
+  const s = await match(t), path = [[-0.2, 0.31, 0.62], [0.05, 0.4, 0.55]];
+  assert.equal(await s.cam(rally(1, { path })), 200);
+  const get = async (h) => (await s.call("GET", "/api/rallies?round=r-1&match=1", undefined, h)).body[rid(1)].path;
+  assert.deepEqual(await get(), [], "klip nélkül nincs min megmutatni");
+  const clip = Buffer.concat([Buffer.from([0, 0, 0, 8]), Buffer.from("ftypisom")]);
+  await fetch(`${s.base}/api/clips?rally=${rid(1)}&from=0&to=1`, { method: "POST", headers: { "content-type": "video/mp4", cookie: s.login.headers.get("set-cookie").split(";")[0] }, body: clip });
+  assert.deepEqual(await get(), path);
+  assert.deepEqual(await get({}), [], "a néző nem kap felvételt");
+  assert.equal(await s.cam(rally(2, { path: [[0, 5, 0]] })), 400);
+  assert.equal(await s.cam(rally(3)), 200, "régi kamera, út nélkül");
+});
+
 test("a MediaPipe használati naplója ki van kapcsolva", async (t) => {
   const s = await start(t), js = await (await fetch(s.base + "/vendor/mediapipe/vision_bundle.mjs")).text();
   assert.match(js, /flush\(t,e\)\{this\.i=\[\];return void t\?\.\(\);/);

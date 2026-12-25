@@ -1,87 +1,102 @@
 <!doctype html>
 <html lang="hu"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pongo: okos elemzés, jobb játék</title>
+<title>Pongo: te játszol, a Pongo számol</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png" sizes="192x192"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pongo">
 <meta name="theme-color" content="#030608">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,900&family=Source+Sans+3:wght@400..700&display=swap">
 <link rel="stylesheet" href="/arculat.css">
 <style>
-.nyito{position:relative;isolation:isolate;min-height:max(100svh,640px);display:flex;flex-direction:column;overflow:hidden;background:var(--pongo-bg-deep)}
-.nyito>video{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 30%}
-.nyito::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgb(3 6 8/.86) 0,rgb(3 6 8/.5) 34%,transparent 58%),linear-gradient(0deg,rgb(3 6 8/.92) 0,rgb(3 6 8/.35) 45%,transparent 70%)}
-.nyito .fejlec{width:100%;padding-top:max(16px,env(safe-area-inset-top))}
-.nyito .jel{position:relative;align-items:flex-start;gap:14px;padding-bottom:18px}
-.nyito .jel svg{width:42px;height:42px}
-.nyito .jel b{font-size:26px}
-.nyito .jel::after{content:"TABLE TENNIS INTELLIGENCE";position:absolute;left:56px;top:29px;font-size:12px;letter-spacing:.03em;white-space:nowrap}
-.nyito .korkep{border:1px solid var(--pongo-border-strong);background:rgb(32 40 46/.9)}
-.nyito .korkep.be{border-color:var(--pongo-yellow);color:var(--pongo-yellow)}
+/* a nyitókép és az asztal a 01-es referencia koordinátáin áll, 1rem = a kép 16 képpontja */
+.nyito{position:relative;isolation:isolate;overflow:hidden;background:var(--pongo-bg-deep)}
+.nyito>video{position:absolute;z-index:-1;inset:0;width:100%;height:100%;object-fit:cover;object-position:100% 0}
+.nyito .fejlec{align-items:flex-start;flex-wrap:nowrap}
+.nyito .jel{position:relative;align-items:flex-start}
+.nyito .jel::after{content:"TABLE TENNIS INTELLIGENCE";position:absolute;white-space:nowrap;letter-spacing:.04em;line-height:1}
+.nyito .fejlec .ico{width:2.2rem;height:2.2rem;stroke-width:1.7}
+.korkep{background:linear-gradient(180deg,#7A8084,#62696E);font-size:1.45rem;font-weight:700}
+.korkep:hover{background:#878D91}
 #csengo{position:relative}
-#csengo b{position:absolute;right:2px;top:2px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--pongo-yellow);color:var(--pongo-ink);font-size:12px;line-height:19px;text-align:center}
-.hero{width:100%;max-width:var(--pongo-content-max);margin:0 auto;padding:10px var(--pongo-side) 18px}
-.hero h1{font-size:clamp(34px,4.2vw,56px);font-weight:850;line-height:1.06;letter-spacing:-.02em}
+#csengo b{position:absolute;right:0;top:0;min-width:1.6rem;height:1.6rem;padding:0 .4rem;border-radius:.8rem;background:var(--pongo-yellow);color:var(--pongo-ink);font-size:1.1rem;line-height:1.6rem;text-align:center}
+.hero h1{font-size:3.6rem;line-height:3.7rem;letter-spacing:-.005em;text-wrap:initial}
 .hero h1 span{display:block}
-.hero p{margin-top:12px;font-size:clamp(15px,1.25vw,18px);line-height:1.45;max-width:31ch;text-shadow:0 0 9px #030608,0 1px 3px #030608}
-#live{margin-top:16px;display:inline-flex;align-items:center;gap:11px;min-height:46px;padding:6px 16px 6px 8px;border:1px solid var(--pongo-border-strong);border-radius:var(--pongo-radius-control);background:rgb(17 24 29/.92);text-decoration:none;font-weight:650;max-width:100%}
-#live b{font-size:19px;font-weight:850;white-space:nowrap}
-#live>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero p{margin-top:.95rem;font-size:1.52rem;line-height:1.95rem;text-shadow:0 0 .6rem #030608}
+#live{display:inline-flex;align-items:center;gap:.7rem;min-height:44px;min-width:0;padding:.3rem 1rem .3rem .5rem;border:1px solid var(--pongo-border-strong);border-radius:var(--pongo-radius-control);background:rgb(17 24 29/.92);text-decoration:none;font-size:1.25rem;font-weight:600}
+#live b{font-size:1.5rem;white-space:nowrap}
 /* a főmenü: egy asztal a kamera felől nézve, négy mezővel */
-.asztal{position:relative;width:min(1040px,100% - 28px);height:clamp(268px,43svh,430px);margin:auto auto calc(66px + env(safe-area-inset-bottom))}
-.asztal a{position:absolute;width:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;text-decoration:none;background:#262D32;line-height:1.25}
-.asztal a:nth-of-type(1){left:0;top:0;height:47%;clip-path:polygon(24.4% 0,100% 0,100% 100%,12.9% 100%);padding:0 4% 0 17%;background:var(--pongo-yellow);color:var(--pongo-ink)}
-.asztal a:nth-of-type(2){right:0;top:0;height:47%;clip-path:polygon(0 0,75.6% 0,87.1% 100%,0 100%);padding:0 17% 0 4%}
-.asztal a:nth-of-type(3){left:0;bottom:0;height:53%;clip-path:polygon(12.9% 0,100% 0,100% 100%,0 100%);padding:0 4% 0 8%}
-.asztal a:nth-of-type(4){right:0;bottom:0;height:53%;clip-path:polygon(0 0,87.1% 0,100% 100%,0 100%);padding:0 8% 0 4%}
-.asztal a:hover{background:#343D44}
+.asztal{position:relative}
+.asztal a{position:absolute;width:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;text-align:center;text-decoration:none;background:linear-gradient(175deg,#2C3338,#22292E);line-height:1.25}
+.asztal a:nth-of-type(1){left:0;top:0;height:46.8%;clip-path:polygon(25% 0,100% 0,100% 100%,13.3% 100%);padding-left:9.4%;background:var(--pongo-sarga);color:var(--pongo-ink)}
+.asztal a:nth-of-type(2){right:0;top:0;height:46.8%;clip-path:polygon(0 0,75% 0,86.7% 100%,0 100%);padding-right:7%}
+.asztal a:nth-of-type(3){left:0;bottom:0;height:53.2%;clip-path:polygon(13.3% 0,100% 0,100% 100%,0 100%);padding-left:5%}
+.asztal a:nth-of-type(4){right:0;bottom:0;height:53.2%;clip-path:polygon(0 0,86.7% 0,100% 100%,0 100%);padding-right:3.6%}
+.asztal a:hover{background:#3A4349}
 .asztal a:nth-of-type(1):hover{background:#FFF85C}
-.asztal a:focus-visible{outline:0;box-shadow:inset 0 0 0 100px rgb(255 255 255/.14)}
-.asztal a:nth-of-type(1):focus-visible{box-shadow:inset 0 0 0 100px rgb(0 0 0/.16)}
-.asztal .ico{width:clamp(27px,3vw,42px);height:clamp(27px,3vw,42px);stroke-width:1.5}
-.asztal b{font-size:clamp(18px,2vw,26px);font-weight:800;letter-spacing:-.01em}
-.asztal small{font-size:clamp(12px,1.15vw,16px)}
+.asztal a:focus-visible{outline:0;box-shadow:inset 0 0 0 50rem rgb(255 255 255/.14)}
+.asztal a:nth-of-type(1):focus-visible{box-shadow:inset 0 0 0 50rem rgb(0 0 0/.16)}
+.asztal a .ico{width:3.5rem;height:3.5rem;stroke-width:1.7}
+.asztal a:nth-of-type(n+3) .ico{width:4.5rem;height:4rem;margin-bottom:-.2rem}
+.asztal b{font-size:1.95rem;font-weight:700}
+.asztal small{font-size:1.46rem;font-weight:500}
 .asztal>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.asztal>svg path{fill:none;stroke:#F1F3F4;vector-effect:non-scaling-stroke}
-.halo{position:absolute;left:50%;top:-8%;bottom:-3%;width:11px;margin-left:-5.5px;pointer-events:none;border:1px solid #0B1014;border-bottom:15px solid #12181C;background:repeating-linear-gradient(180deg,#EEF1F2 0 2px,#8D959B 2px 4px);box-shadow:3px 0 8px rgb(0 0 0/.5)}
-.perem{position:absolute;left:0;right:0;top:100%;height:34px;margin-top:2px;background:linear-gradient(180deg,#20272C,#12171B);clip-path:polygon(0 0,100% 0,99.3% 100%,.7% 100%);display:grid;place-items:center;pointer-events:none}
-.perem b{font-size:15px;font-weight:900;font-stretch:112%;transform:skewX(-9deg);background:#12171B;padding:2px 14px}
-.lab{position:absolute;top:calc(100% + 36px);width:34px;height:60px;background:linear-gradient(90deg,#1A2025,#0C1013);pointer-events:none}
-.lab.b{left:11%}.lab.j{right:11%}
-@media (max-aspect-ratio:1/1){
-  .nyito>video{height:min(50svh,430px);object-position:60% 0;top:22px;-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
-  .nyito::before{background:linear-gradient(90deg,rgb(3 6 8/.78) 0,rgb(3 6 8/.42) 45%,transparent 66%)}
-  .nyito .fejlec{padding-bottom:0}.hero{padding-top:14px}.hero h1{font-size:clamp(28px,8.2vw,46px)}.asztal{height:clamp(268px,40svh,380px)}
+.asztal>svg path{fill:#F4F5F5}
+.halo{position:absolute;left:50%;top:-2.6rem;bottom:-.7rem;width:.78rem;translate:-50% 0;pointer-events:none;border:.1rem solid #15191C;border-top:.45rem solid #F4F5F5;border-bottom:1.9rem solid #0A0D0F;background:repeating-linear-gradient(90deg,transparent 0 .13rem,rgb(20 25 29/.55) .13rem .19rem),repeating-linear-gradient(180deg,#F2F4F5 0 .15rem,#6F797F .15rem .24rem);box-shadow:.25rem 0 .7rem rgb(0 0 0/.55)}
+.perem{position:absolute;left:0;right:0;top:100%;height:2.6rem;background:linear-gradient(180deg,#0D1114 .15rem,#343B40 .2rem,#23292D 55%,#14191C);clip-path:polygon(0 0,100% 0,99.4% 86%,98.9% 100%,1.1% 100%,.6% 86%);display:grid;place-items:center;pointer-events:none}
+.perem b{font:italic 900 1.32rem/1 var(--pongo-jel);background:#0D1114;border-radius:.3rem;padding:.4rem 1.1rem}
+.lab{position:absolute;top:calc(100% + 2.6rem);width:4.4rem;height:4rem;background:linear-gradient(90deg,#20262A 0 35%,#0D1114 36% 60%,#191E22 61%);pointer-events:none}
+.lab.b{left:9.8%}.lab.j{right:9.8%}
+@media (min-width:760px){
+  body{border:0;background:none}
+  .nyito,main{border:1px solid var(--pongo-keret);border-radius:1rem}
+  .nyito{height:max(100svh - 32px,53.2rem)}
+  .nyito .fejlec{padding:1.4rem 1.6rem 0 2.3rem;gap:.6rem}
+  .nyito .jel{gap:1.95rem;padding-top:.75rem}.nyito .jel svg{width:4.3rem;height:4.3rem}.nyito .jel b{font-size:2.55rem;padding-top:.45rem}.nyito .jel::after{left:6.3rem;top:3.85rem;font-size:1.36rem}
+  .korkep{width:max(44px,3.55rem);height:max(44px,3.55rem)}
+  #live{margin-left:auto;max-width:24rem}#live:not([hidden])+#csengo{margin-left:0}
+  .hero{position:absolute;left:3.75rem;top:8.55rem;width:31rem}.hero p{max-width:25.5rem}
+  .asztal{position:absolute;left:1.5rem;bottom:4.95rem;width:59.5rem;height:23.6rem}
+  main{margin-top:1.2rem;padding:1.6rem 1.8rem;background:linear-gradient(170deg,#0B1115,#05090C 75%)}
 }
-@media (max-width:360px){.nyito .jel{gap:12px}.nyito .jel svg{width:38px;height:38px}.nyito .jel b{font-size:23px}.nyito .jel::after{left:50px;font-size:10px;letter-spacing:0}}
+@media (max-width:759px){
+  .nyito{min-height:100svh;display:flex;flex-direction:column}
+  .nyito>video{height:min(55svh,27rem);object-position:78% 0;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+  .nyito .fejlec{padding-top:max(1rem,env(safe-area-inset-top));gap:.3rem}
+  .nyito .jel{gap:.9rem;padding-bottom:1.4rem}.nyito .jel svg{width:3.2rem;height:3.2rem}.nyito .jel b{font-size:2.1rem;padding-top:.2rem}.nyito .jel::after{left:4.1rem;top:2.75rem;font-size:1.05rem}
+  .hero{padding:min(17svh,9.5rem) var(--pongo-side) 0}.hero h1{font-size:3.3rem;line-height:3.45rem}.hero p{max-width:27rem}
+  .fejlec #live{position:absolute;left:var(--pongo-side);right:var(--pongo-side);top:calc(max(1rem,env(safe-area-inset-top)) + 4.6rem);width:fit-content;max-width:calc(100% - 28px)}
+  .asztal{width:calc(100% - 20px);height:clamp(23rem,43svh,34rem);margin:auto auto calc(5.6rem + env(safe-area-inset-bottom))}
+  .hero+.asztal{top:0}.asztal b{font-size:1.75rem}.asztal small{font-size:1.15rem;line-height:1.15}.asztal a .ico{width:2.7rem;height:2.7rem}
+  .asztal a:nth-of-type(1){padding-left:10%}.asztal a:nth-of-type(2){padding-right:10%}
+  main{padding-top:2rem}
+}
 /* a nyitóképernyő alatt */
-.lepesek{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));border:1px solid var(--pongo-border);border-radius:var(--pongo-radius-panel);background:var(--pongo-surface)}
-.lepesek li{display:flex;gap:14px;padding:16px}
-.lepesek b{font-size:30px;font-weight:900;line-height:1;color:var(--pongo-yellow)}
-.lepesek strong{display:block}
-.lepesek p{color:var(--pongo-muted)}.lepesek strong{color:var(--pongo-white)}
-main{padding-top:30px;gap:18px}
-main h2{font-size:22px}
-footer{border-top:1px solid var(--pongo-border);padding-top:16px;margin-top:8px}
-.nevek{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.nevek label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:650;min-width:0;border-top:3px solid var(--pongo-player-left);padding-top:10px}
+.lepesek{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));border:1px solid var(--pongo-border);border-radius:var(--pongo-radius-panel);background:var(--pongo-panel)}
+.lepesek li{display:flex;gap:1rem;padding:1.2rem}
+.lepesek b{font-size:2.6rem;line-height:1;color:var(--pongo-yellow)}
+.lepesek strong{display:block;color:var(--pongo-white)}
+.lepesek p{color:var(--pongo-muted);font-size:1.3rem}
+main h2{font-size:1.9rem}
+footer{border-top:1px solid var(--pongo-border);padding-top:1.2rem;margin-top:.4rem}
+.nevek{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.nevek label{display:flex;flex-direction:column;gap:.5rem;font-weight:600;min-width:0;border-top:3px solid var(--pongo-player-left);padding-top:.7rem}
 .nevek label+label{border-top-color:var(--pongo-player-right)}
-#ujmeccs form{display:flex;flex-direction:column;gap:14px}
-#ujmeccs .fo{min-height:56px;font-size:17px}
+#ujmeccs form{display:flex;flex-direction:column;gap:1.1rem}
+#ujmeccs .fo{min-height:4.2rem;font-size:1.6rem}
 </style></head><body>
 <section class="nyito">
   <video muted loop playsinline preload="none" poster="/kep/hero.jpg" aria-hidden="true" tabindex="-1"><source src="/video/hero.mp4" type="video/mp4"></video>
-  <header class="fejlec"><a class="ikon vege" id="csengo" href="/meccsek.html" aria-label="Nincs jóváhagyásra váró pont"><i data-ico="csengo"></i></a><a class="ikon korkep" id="profil" href="/belepes.html" aria-label="Belépés"><i data-ico="ember"></i></a></header>
-  <div class="hero"><h1><span>Okos elemzés.</span><span>Jobb játék.</span></h1><p>Csapatmeccsek, élő pontozás, videóelemzés és személyre szabott fejlesztési javaslatok.</p><a id="live" hidden></a></div>
+  <header class="fejlec"><a id="live" hidden></a><a class="ikon vege" id="csengo" href="/meccsek.html" aria-label="Nincs jóváhagyásra váró pont"><i data-ico="csengo"></i></a><a class="ikon korkep" id="profil" href="/belepes.html" aria-label="Belépés"><i data-ico="ember"></i></a></header>
+  <div class="hero"><h1><span>Te játszol.</span><span>A Pongo számol.</span></h1><p>Videón követi a labdát, javasolja a pontot, és a meccs végén megmutatja, min érdemes dolgoznod.</p></div>
   <nav class="asztal" aria-label="Főmenü">
     <a href="#uj" id="jatek"><i data-ico="indit"></i><b>Játék</b><small>Új mérkőzés indítása</small></a>
     <a href="/meccsek.html"><i data-ico="grafikon"></i><b>Elemzés</b><small>Statisztikák, videó, tanácsok</small></a>
     <a href="/naplo.html"><i data-ico="csapat"></i><b>Csapatmeccs</b><small>Napló, meccslap, eredmények</small></a>
     <a href="/jatekosok.html"><i data-ico="jatekosok"></i><b>Játékosok</b><small>Profilok, fejlődés</small></a>
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M12.2 0H87.8L100 100H0Z" stroke-width="5"/><path d="M6.45 47H93.55" stroke-width="2.5"/></svg>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill-rule="evenodd" d="M12.1-.5H87.9L100.4 101H-.4ZM12.9.9 .6 98.7H99.4L87.1.9Z"/><path d="M6.7 46.35H93.3V47.25H6.6Z"/></svg>
     <span class="halo"></span><span class="perem"><b>PONGO</b></span><span class="lab b"></span><span class="lab j"></span>
   </nav>
 </section>
@@ -113,7 +128,7 @@ import { adviceHtml, flowHtml } from "/js/report.js";
 import { names, score } from "/js/rules.js";
 import { SAMPLE } from "/js/sample.js";
 import { NAMELESS, recorded, singleId, singleRound } from "/js/single.js";
-import { esc, res } from "/js/ui.js";
+import { esc, monogram, res } from "/js/ui.js";
 const $ = (id) => document.getElementById(id);
 
 // a videó csak akkor töltődik, ha látszik, és ha a telefon beállításai engedik; különben a fotó marad
@@ -123,15 +138,17 @@ if (!matchMedia("(prefers-reduced-motion:reduce)").matches && !navigator.connect
 
 const { edit } = await pongo.me();
 $("team").hidden = !edit;
-if (edit) { $("profil").classList.add("be"); $("profil").setAttribute("aria-label", "Belépve"); }
+const me = localStorage.getItem("pongo-nevem");
+if (edit) { $("profil").setAttribute("aria-label", "Belépve" + (me ? `, ${me}` : "")); if (me) $("profil").textContent = monogram(me); }
 
 pongo.onState((s) => {
   const round = s.rounds.find((r) => r.id === s.active?.round), live = round?.live?.[s.active.match], x = live && score(live);
   $("live").hidden = !x || !!x.winner;
   if (x) {
     const n = names(round, s.active.match);
+    $("live").title = `${n.h.join(" / ")} – ${n.a.join(" / ")}`;
     $("live").href = "/elo.html#" + round.id;
-    $("live").innerHTML = `<span class="elo">ÉLŐ MECCS</span><span>${esc(n.h.join(" / "))} – ${esc(n.a.join(" / "))}</span><b>${res(...x.cur)}</b>`;
+    $("live").innerHTML = `<span class="elo">ÉLŐ MECCS</span><b>${res(...x.cur)}</b><span class="rejtett">${esc(n.h.join(" / "))} – ${esc(n.a.join(" / "))}</span>`;
   }
   // értesítés: jóváhagyásra váró pontok, csak annak, aki dönthet róluk
   const wait = edit ? recorded(s.rounds).filter((r) => r.waiting) : [], k = wait.reduce((a, r) => a + r.waiting, 0), c = $("csengo");

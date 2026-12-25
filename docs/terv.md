@@ -94,6 +94,8 @@ A kulcs a mérkőzés sorszáma, a páros kulcsa `"P"`. A `sure: false` pont bel
 | `PUT /api/docs/meta/aliases` | igen | névegyesítés |
 | `POST /api/rounds/:id/live` | igen | `start`, `point`, `fix`, `remove` művelet |
 | `POST /api/blobs`, `GET /_blob/:id` | igen | meccslap-fotó |
+| `PUT /api/face` | igen | játékos fényképe, országa, klubja, vagy csapat címere (`data/faces.json`) |
+| `GET /_kep/:id` | nem | csak a profilképek és a címerek |
 
 A `point`, `fix` és `remove` küldi, hány pontot látott a küldő (`n`). Ha közben más is írt, a válasz 409, és nem lesz dupla pont.
 
@@ -177,7 +179,7 @@ iPhone (kamera.html) --labdamenet, klip--> szerver --élő csatorna--> laptop, t
 - Egyértelmű labdamenet: beleszámít az állásba, de jóváhagyásra vár.
 - Kérdéses labdamenet: nem számít, amíg ember meg nem mondja, kié a pont.
 - Ha valaki kézzel is koppintott 5 mp-en belül, a kettő egy pont, és az emberé az igaz.
-- A labdamenetek részletei a `data/rallies`, a klipek a `data/clips`, a kész videók a `data/film` mappába kerülnek. A klipek és videók csak belépve láthatók.
+- A labdamenetek részletei a `data/rallies`, a klipek a `data/clips`, a kész videók a `data/film` mappába kerülnek. A klipek és videók csak belépve láthatók. A labdamenet a labda útját is tartalmazza (`path`: idő, x, y a kép arányában), ebből rajzolja a lejátszó az ívet.
 
 **Meccsvideó:** csak a labdamenetek, a sarokban az állással, hozzá cím és leírás szettenkénti időpontokkal. A feltöltés kézi, a YouTube felületén. Közvetlen feltöltéshez saját Google Cloud-projekt kell, ez külön döntés.
 
