@@ -239,6 +239,12 @@ test("a kérdéses labdamenet nem számít, a válasz időrendben kerül be", as
   assert.equal(l.ask.length, 0);
 });
 
+test("a forduló sorszáma, dátuma és helye üres is lehet, ha a lapon nincs kitöltve", async (t) => {
+  const s = await start(t);
+  assert.equal((await s.call("PUT", "/api/docs/rounds/r-1", round({ no: 0, date: "", venue: "" }))).status, 200);
+  assert.equal((await s.call("PUT", "/api/docs/rounds/r-2", round({ no: -1 }))).status, 400);
+});
+
 test("a szerkesztő mentése megőrzi a kamera adatait", async (t) => {
   const s = await match(t, "a");
   await s.cam(rally(1));

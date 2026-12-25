@@ -67,7 +67,7 @@ function cleanRound(r) {
   need(r && typeof r === "object" && !Array.isArray(r), "Hiányzó adat.");
   const o = {};
   for (const k of ["season", "cls", "group", "date", "venue", "home", "away"]) o[k] = str(r[k], k);
-  o.no = int(r.no, 1, 999, "forduló");
+  o.no = int(r.no, 0, 999, "forduló"); // 0: a lapon nincs kitöltve
   o.hp = list(r.hp, "hazai játékosok", 3).map((n) => str(n, "játékos"));
   o.ap = list(r.ap, "vendég játékosok", 3).map((n) => str(n, "játékos"));
   o.dbl = { h: list(r.dbl?.h, "páros", 2).map((n) => str(n, "játékos")), a: list(r.dbl.a, "páros", 2).map((n) => str(n, "játékos")), sets: setsOf(r.dbl.sets) };
