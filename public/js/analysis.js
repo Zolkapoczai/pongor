@@ -9,6 +9,17 @@ const mean = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 const pct = (n, of) => Math.round((n / of) * 100);
 const side = () => ({ receives: 0, receiveWon: 0, run: 0, tight: 0, tightWon: 0, short: 0, shortWon: 0, long: 0, longWon: 0, winners: 0, errors: 0, errorsBy: { fh: 0, bh: 0 }, early: [], late: [], wonFor: [] });
 
+// Egy mondat egy szettről. pts: a szett pontjai a flow-ból, n: a két név.
+export function setStory(pts, n, to) {
+  const { lead, score: end } = pts.at(-1), sign = Math.sign(lead), who = n[lead > 0 ? "h" : "a"];
+  if (!lead) return "Döntetlen az állás.";
+  if (Math.max(...end) < to || Math.abs(lead) < 2) return `${who} vezet ${Math.abs(lead)} ponttal.`;
+  const behind = Math.max(...pts.map((f) => -sign * f.lead)), tie = pts.findLast((f) => !f.lead)?.score[0];
+  if (behind >= 3) return `${who} ${behind} pontos hátrányból fordított.`;
+  if (!tie) return `${who} az első ponttól végig vezetett.`;
+  return tie >= to - 1 ? `Szoros szett volt, ${tie}:${tie} után dőlt el.` : `${tie}:${tie} után végig ${who} vezetett.`;
+}
+
 export function analyse(live, rallies) {
   const stats = matchStats(live, rallies), out = { h: side(), a: side() }, flow = [], run = { h: 0, a: 0 };
   const counted = live.points.length - score(live).extra, { to } = format(live);

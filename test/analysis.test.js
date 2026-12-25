@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyse } from "../public/js/analysis.js";
+import { analyse, setStory } from "../public/js/analysis.js";
 
 const point = (w, rally) => ({ w, sure: true, t: "2026-12-25T10:00:00.000Z", ...(rally ? { rally } : {}) });
 const live = (points) => ({ first: "h", left: "h", points });
@@ -67,4 +67,14 @@ test("a tanács a legkiugróbb hármat adja, a hosszú labdamenet külön szám�
   assert.deepEqual([r.h.short, r.h.shortWon, r.h.long, r.h.longWon], [7, 7, 6, 0]);
   assert.match(texts(r.h), /Támadj korábban/);
   assert.match(texts(r.a), /Ne siess/);
+});
+
+test("a szett egy mondatban: vezetés, fordítás, szoros vég, félbemaradt állás", () => {
+  const n = { h: "Anna", a: "Béla" }, flow = (s) => analyse({ first: "h", points: [...s].map((w) => ({ w })) }, {}).flow.filter((f) => f.set === 0), say = (s) => setStory(flow(s), n, 11);
+  assert.equal(say("h".repeat(11)), "Anna az első ponttól végig vezetett.");
+  assert.equal(say("ha" + "a".repeat(10)), "1:1 után végig Béla vezetett.");
+  assert.equal(say("aaah" + "h".repeat(10)), "Anna 3 pontos hátrányból fordított.");
+  assert.equal(say("ha".repeat(11) + "hh"), "Szoros szett volt, 11:11 után dőlt el.");
+  assert.equal(say("hha"), "Anna vezet 1 ponttal.");
+  assert.equal(say("ha"), "Döntetlen az állás.");
 });
