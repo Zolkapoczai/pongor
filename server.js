@@ -9,7 +9,7 @@ import { MATCHES, score, settle } from "./public/js/rules.js";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".wasm": "application/wasm", ".task": "application/octet-stream",
-  ".mp4": "video/mp4", ".webm": "video/webm", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".css": "text/css; charset=utf-8" };
+  ".mp4": "video/mp4", ".webm": "video/webm", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".css": "text/css; charset=utf-8" };
 const KEYS = MATCHES.map((m) => m.key);
 const ID = /^[a-z0-9][a-z0-9-]{0,119}$/;
 const BLOB = /^[a-f0-9]{32}$/;
@@ -61,7 +61,12 @@ const cleanRally = (r) => ({
   shots: list(r.shots, "ütések", 0, 400).map((s) => ({ side: one(s?.side, SIDES, "térfél"), t: num(s.t, -5, 600, "idő"), kind: opt(s.kind, (v) => one(v, ["serve", "smash", "lob", "drive", "push"], "ütés")),
     stroke: opt(s.stroke, (v) => one(v, ["fh", "bh"], "ütés")), speed: opt(s.speed, (v) => num(v, 0, 250, "sebesség")) })),
   bounces: list(r.bounces, "pattanások", 0, 400).map((b) => ({ side: one(b?.side, SIDES, "térfél"), t: num(b.t, -5, 600, "idő"), x: num(b.x, -1, 2, "hely"), y: num(b.y, -1, 2, "hely") })),
+  path: list(r.path ?? [], "labdaút", 0, 3000).map((q) => list(q, "labdaút", 3).map((v, i) => num(v, i ? -1 : -5, i ? 2 : 600, "labdaút"))), // [mp, x, y], a hely a kép arányában
 });
+// játékosnál fénykép, ország és klub, csapatnál címer; ami üres, az törlődik
+const cleanFace = (kind, b) => Object.fromEntries(Object.entries({
+  photo: b.photo ? (need(BLOB.test(b.photo), "Hibás fotó."), b.photo) : "", ...(kind === "players" ? { country: str(b.country ?? "", "ország", 3), club: str(b.club ?? "", "klub", 40).trim() } : {}),
+}).filter(([, v]) => v));
 
 function cleanRound(r) {
   need(r && typeof r === "object" && !Array.isArray(r), "Hiányzó adat.");
@@ -153,6 +158,8 @@ export function createServer({ dir, code, pin = "" }) {
   const rounds = new Map(fs.readdirSync(at("rounds")).filter((f) => f.endsWith(".json")).map((f) => [f.slice(0, -5), read(at("rounds", f))]));
   let aliases = fs.existsSync(at("aliases.json")) ? read(at("aliases.json")) : { map: {} };
 
+  const faces = fs.existsSync(at("faces.json")) ? read(at("faces.json")) : { players: {}, teams: {} };
+
   // shortcut: egy szerver egy kamerát és egy asztalt követ; két asztalhoz az active asztalonként kell
   let active = fs.existsSync(at("active.json")) ? read(at("active.json")) : null, camera = null;
   const follow = (a) => { active = a; write(at("active.json"), JSON.stringify(a)); tell("active", a); };
@@ -203,7 +210,7 @@ export function createServer({ dir, code, pin = "" }) {
     if (route === "GET /api/me") return { edit: canEdit(req) };
     if (route === "GET /api/events") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no" });
-      res.write(event("init", { rounds: [...rounds].map(([id, r]) => ({ ...r, id })), aliases, active, camera: camera && Date.now() - camera.at < 15000 ? camera : null }));
+      res.write(event("init", { rounds: [...rounds].map(([id, r]) => ({ ...r, id })), aliases, faces, active, camera: camera && Date.now() - camera.at < 15000 ? camera : null }));
       viewers.add(res);
       res.on("close", () => viewers.delete(res));
       return null;
@@ -217,12 +224,21 @@ export function createServer({ dir, code, pin = "" }) {
     }
     if (route === "GET /api/rallies") {
       const live = rounds.get(url.searchParams.get("round"))?.live?.[url.searchParams.get("match")], edit = canEdit(req), out = {};
-      for (const { rally } of [...(live?.points ?? []), ...(live?.ask ?? [])]) {
-        if (!rally || !fs.existsSync(rallyFile(rally))) continue;
-        const r = read(rallyFile(rally));
-        out[rally] = edit ? r : { ...r, clips: [] };
-      }
+      // egyszerre olvas, és közben a többi kérést is kiszolgálja; az ív csak a videón látszik, klip nélkül nem kell elküldeni
+      await Promise.all([...(live?.points ?? []), ...(live?.ask ?? [])].filter((p) => p.rally).map(async ({ rally }) => {
+        const text = await fs.promises.readFile(rallyFile(rally), "utf8").catch((e) => { if (e.code !== "ENOENT") throw e; });
+        if (!text) return;
+        const r = JSON.parse(text), clips = edit ? r.clips : [];
+        out[rally] = { ...r, clips, path: clips.length ? r.path : [] };
+      }));
       return out;
+    }
+    // a profilkép és a címer nyilvános, minden más feltöltött kép (meccslap) csak belépve látható
+    if ((m = /^GET \/_kep\/([^/]+)$/.exec(route))) {
+      if (!Object.values(faces).some((k) => Object.values(k).some((f) => f.photo === m[1])) || !fs.existsSync(at("blobs", m[1]))) throw new Fail(404, "Nincs ilyen kép.");
+      const b = fs.readFileSync(at("blobs", m[1]));
+      res.writeHead(200, { "content-type": imageType(b), "cache-control": "public, max-age=86400" }).end(b);
+      return null;
     }
     guard(req); // innentől minden írás, fotó és videó kódhoz kötött
     if (route === "POST /api/active") {
@@ -301,6 +317,15 @@ export function createServer({ dir, code, pin = "" }) {
       write(at("blobs", id), b);
       return { id };
     }
+    if (route === "PUT /api/face") {
+      const b = await json(req), kind = one(b.kind, ["players", "teams"], "típus"), key = str(b.name, "név", 200).trim().toLocaleLowerCase("hu"), f = cleanFace(kind, b);
+      need(key && key !== "__proto__", "Hiányzó név.");
+      need(Object.hasOwn(faces[kind], key) || Object.keys(faces[kind]).length < 2000, "Túl sok kép.");
+      if (Object.keys(f).length) faces[kind][key] = f; else delete faces[kind][key];
+      write(at("faces.json"), JSON.stringify(faces));
+      tell("meta/faces", faces);
+      return {};
+    }
     if (route === "PUT /api/docs/meta/aliases") {
       const map = Object.entries((await json(req)).map ?? {});
       need(map.length <= 500, "Túl sok szabály.");
@@ -374,7 +399,7 @@ export function createServer({ dir, code, pin = "" }) {
     res.setHeader("referrer-policy", "same-origin");
     try {
       const url = new URL(req.url, "http://pongo");
-      if (/^\/(api|_blob|_clip|_film)\//.test(url.pathname)) {
+      if (/^\/(api|_blob|_kep|_clip|_film)\//.test(url.pathname)) {
         const out = await api(req, res, url);
         if (out) res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(out));
       } else if (req.method === "GET" || req.method === "HEAD") file(req, res, url);

@@ -2,46 +2,71 @@
 <html lang="hu"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Játékosok: Pongo</title>
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png" sizes="192x192"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#080D11">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,900&family=Source+Sans+3:wght@400..700&display=swap">
 <link rel="stylesheet" href="/arculat.css">
 <style>
-main{max-width:1240px}
-#ki{display:flex;flex-direction:column;gap:14px}
-.jatekosok{--oszlop:minmax(0,1fr) 130px 120px 60px}
+#ki{display:flex;flex-direction:column;gap:1.2rem}
+.jatekosok{--oszlop:minmax(0,1fr) 11rem 10rem 5rem}
 .jatekosok .nev{grid-column:auto}
-.fej{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
-.fej .avatar{width:64px;height:64px;font-size:21px}
-.fej>div{flex:1 1 200px;min-width:0}
-.harom{display:grid;grid-template-columns:minmax(190px,.8fr) minmax(0,1.25fr) minmax(0,1.1fr);gap:14px}
-.gyuru{width:min(100%,190px);margin:0 auto;display:block}
-.valt{text-align:center;font-weight:650;line-height:1.35}
-.valt small{display:block;font-weight:500;color:var(--pongo-muted);font-size:13px}
-.valt.fel{color:var(--pongo-success)}.valt.le{color:var(--pongo-danger)}
-.mutatok{margin:0;display:grid;gap:13px}
-.mutatok>div{display:grid;grid-template-columns:1fr auto;gap:5px 12px}
-.mutatok dt{font-size:14px}
-.mutatok dd{margin:0;font-weight:800}
-.mutatok i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--pongo-border);overflow:hidden}
-.mutatok i::after{content:"";display:block;height:100%;width:var(--p);background:var(--pongo-yellow);border-radius:3px}
-.szemelyes{position:relative;overflow:hidden;border-color:var(--pongo-border-strong);padding:20px;min-height:180px;padding-right:min(34%,330px)}
-.szemelyes::after{content:"";position:absolute;right:0;top:0;bottom:0;width:min(38%,360px);background:url(/kep/labda.jpg) 62% 28%/cover;-webkit-mask:linear-gradient(90deg,transparent,#000 45%);mask:linear-gradient(90deg,transparent,#000 45%)}
-.szemelyes h2{display:flex;align-items:center;gap:12px;font-size:19px}
-.szemelyes h2 .ico{width:38px;height:38px;padding:8px;border-radius:50%;background:var(--pongo-yellow);color:var(--pongo-ink)}
-.meccsei{--oszlop:104px minmax(0,1.5fr) 74px minmax(0,1.3fr) 44px}
-.nagy{--magas:240px}
-@media (min-width:901px){.harom{--magas:225px}}
-@media (max-width:900px){.harom{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:760px){.lista.jatekosok>li{grid-template-columns:minmax(0,1fr) auto;padding-right:14px}.jatekosok .apro{grid-column:1/-1}.jatekosok .ered{grid-row:1;grid-column:2}.jatekosok .nev{grid-column:1}.jatekosok .index{display:none}
-  .fej .btn{flex:1 1 100%}.lista.meccsei>li{grid-template-columns:minmax(0,1fr) auto 44px;gap:0 10px}.meccsei .nev{grid-column:1}.meccsei .ered{grid-column:2;grid-row:1}.meccsei .gombok{grid-column:3;grid-row:1}.meccsei .datum{grid-row:2;grid-column:1/-1}.meccsei .apro{grid-row:3;grid-column:1/-1}.meccsei .apro:empty{display:none}}
-@media (max-width:560px){.szemelyes{padding:16px 16px 130px}.szemelyes::after{width:100%;top:auto;height:130px;-webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%)}}
+.jatekosok .index{font-size:1.6rem}
+.fej{display:flex;flex-wrap:wrap;gap:1rem 1.7rem;align-items:center;padding:0 1.1rem;margin-top:-.4rem}
+.fej .avatar{--m:5.8rem}
+.fej>div{flex:1 1 16rem;min-width:0;display:flex;flex-direction:column;gap:.3rem}
+.fej h1{font-size:2.2rem}
+.fej .hely{font-size:1.35rem}
+.fej .btn{min-height:max(44px,2.85rem);padding-inline:1.2rem;font-size:1.28rem}
+.arcgomb{position:relative;border:0;padding:0;background:transparent;border-radius:50%;line-height:0}
+.arcgomb>.ico{position:absolute;right:0;bottom:0;width:1.9rem;height:1.9rem;padding:.35rem;border-radius:50%;background:var(--pongo-surface-3);border:1px solid var(--pongo-border-strong)}
+.arcgomb:hover>.ico{background:var(--pongo-yellow);color:var(--pongo-ink)}
+.arcgomb:has(img):not(:hover,:focus-visible)>.ico{opacity:0}
+main .ful{margin:0 1.1rem;background:linear-gradient(180deg,#171F24,#12191E)}
+main .ful>*{min-height:max(44px,3.55rem);padding-inline:1rem}
+.harom{display:grid;grid-template-columns:14.75fr 21.7fr 19.1fr;gap:1.15rem;--magas:10.7rem}
+.harom .panel{min-height:21rem;padding:1rem 1rem .9rem;gap:.8rem}
+.harom h2{font-size:1.55rem;white-space:nowrap}
+.harom h2 small{font-size:1.3rem;font-weight:400}
+.gyuru{width:min(100%,11.6rem);margin:.1rem auto 0;display:block}
+.valt{text-align:center;font-size:1.4rem;font-weight:600;line-height:1.25;margin-top:-.1rem}
+.valt .ico{width:1.3rem;height:1.3rem;vertical-align:-.15rem;margin-right:.45rem;stroke-width:2.6}
+.valt small{display:block;font-weight:400;font-size:1.2rem;color:var(--pongo-white)}
+.valt.fel{color:#A5EC6B}.valt.le{color:var(--pongo-danger)}
+.mutatok{margin:0;display:grid;gap:.72rem}
+.mutatok>div{display:grid;grid-template-columns:1fr auto;gap:.3rem .8rem;align-items:baseline}
+.mutatok dt{font-size:1.32rem;line-height:1.2}
+.mutatok dd{margin:0;font-size:1.45rem;font-weight:700;line-height:1.2}
+.mutatok i{grid-column:1/-1;height:.62rem;border-radius:.31rem;background:#4B555C;overflow:hidden}
+.mutatok i::after{content:"";display:block;height:100%;width:var(--p);background:var(--pongo-yellow);border-radius:.31rem}
+.harom .vonal{margin-top:1.4rem;padding-inline:.15rem .3rem}
+.szemelyes{position:relative;overflow:hidden;border-color:var(--pongo-keret);background:#070C10;padding:1.15rem 15rem 1.4rem 1.95rem;min-height:14.4rem;gap:1.05rem}
+.szemelyes::after{content:"";position:absolute;right:0;top:0;bottom:0;width:14.7rem;background:url(/kep/uto.jpg) right top/100% auto no-repeat;-webkit-mask:linear-gradient(90deg,transparent,#000 7%);mask:linear-gradient(90deg,transparent,#000 7%)}
+.szemelyes h2{display:flex;align-items:center;gap:.95rem;font-size:1.85rem}
+.szemelyes h2 .ico{width:3.2rem;height:3.2rem;padding:.65rem;border-radius:50%;background:var(--pongo-yellow);color:var(--pongo-ink);stroke-width:2.4}
+.szemelyes .tippek{gap:.95rem}
+.szemelyes .tippek li{display:block;position:relative;padding-left:2.45rem}
+.szemelyes .tippek .ico{position:absolute;left:0;top:.05rem;margin:0}
+.szemelyes .tippek small{display:inline;margin-left:.5rem}
+.meccsei{--oszlop:8.6rem minmax(0,1.4fr) 5rem minmax(0,1.2fr) 3.4rem}
+.nagy{--magas:16rem}
+.arc{display:flex;flex-direction:column;gap:1.1rem}
+.arc label{display:flex;flex-direction:column;gap:.4rem;font-weight:600}
+.arc .elonezet{display:flex;align-items:center;gap:1.2rem}
+.arc .elonezet .avatar{--m:6.5rem}
+@media (max-width:759px){
+  .fej{padding:0;gap:1rem}.fej .avatar{--m:5.2rem}.fej .btn{flex:1 1 100%}main .ful{margin:0}main .ful>*{padding-inline:.45rem}
+  .harom{grid-template-columns:minmax(0,1fr)}.harom .panel{min-height:0}.harom h2{white-space:normal}
+  .lista.jatekosok>li{grid-template-columns:minmax(0,1fr) auto;padding-right:1.1rem}.jatekosok .apro{grid-column:1/-1}.jatekosok .ered{grid-row:1;grid-column:2}.jatekosok .nev{grid-column:1}.jatekosok .index{display:none}
+  .lista.meccsei>li{grid-template-columns:minmax(0,1fr) auto 44px;gap:0 .7rem}.meccsei .nev{grid-column:1}.meccsei .ered{grid-column:2;grid-row:1}.meccsei .gombok{grid-column:3;grid-row:1}.meccsei .datum{grid-row:2;grid-column:1/-1;justify-self:start}.meccsei .apro{grid-row:3;grid-column:1/-1}.meccsei .apro:empty{display:none}
+  .szemelyes{padding:1.1rem 1.1rem 12.2rem}.szemelyes::after{width:12rem;top:auto;height:11.7rem}
+}
 </style></head><body>
 <header class="fejlec" data-back="/"><h1 id="cim">Játékosok</h1></header>
 <main>
   <p id="err" class="hiba" role="alert" hidden>A kamera adatait nem sikerült betölteni, az ütések és a sebesség hiányozhat.</p>
   <div id="ki"><p>Betöltés…</p></div>
 </main>
+<dialog id="arc" aria-label="Fénykép, ország és klub"></dialog>
 <script src="/js/store.js"></script>
 <script src="/js/menu.js"></script>
 <script type="module" src="/js/jatekosok.js"></script>

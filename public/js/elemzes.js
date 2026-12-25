@@ -15,7 +15,6 @@ let round = null, rallies = {}, got = "", failed = false, film = null, error = "
 
 const live = () => round?.live?.[key];
 const nm = () => { const n = names(round, key); return { h: n.h.join(" / "), a: n.a.join(" / ") }; };
-const est = '<span class="becsles">becslés</span>';
 
 function render() {
   if (!TABS.some(([k]) => k === tab)) tab = "osszegzes";
@@ -36,24 +35,26 @@ function render() {
 
 /* ---------- Összegzés ---------- */
 function summary(r, n, s) {
-  const mark = (w, i) => `<tr class="${i ? "jobb" : "bal"}"><th scope="row"><span>${avatar(n[w], w)}${esc(n[w])}</span></th><td>${r[w].points}</td>${r.seen ? `<td>${r[w].winners}</td><td>${r[w].errors}</td><td>${r[w].wonFor.length ? num(mean(r[w].wonFor), 1) + " s" : "–"}</td>` : "<td>–</td><td>–</td><td>–</td>"}</tr>`;
-  const table = `<section class="panel"><table class="adat fo4"><tr><th scope="col"><span class="rejtett">Játékos</span></th><th scope="col">Pontok</th><th scope="col">Nyerő ütés ${est}</th><th scope="col">Hiba ${est}</th><th scope="col">Átlagos rally</th></tr>${mark("h", 0)}${mark("a", 1)}</table>
-    ${r.seen ? '<p class="halk">Átlagos rally: a játékos által megnyert labdamenetek átlagos hossza.</p>' : `<p class="halk">${NO_CAMERA}</p>`}</section>`;
-  return table + (r.seen ? `<div class="negyed">${share(r.h, r.a)}${map(r, n)}</div>${tempo(r, n)}` : "") + (s.winner ? "" : '<p class="halk">A meccs még tart, a számok minden ponttal frissülnek.</p>') + `<h2>${s.winner ? "Ezt vidd magaddal a következő meccsre" : "Eddigi tanácsok"}</h2>` + adviceHtml(r, n);
+  // a képhez hasonlóan a pontok sárgák, a nyerő ütésnél az kap sárgát, akinek több van
+  const best = Math.max(r.h.winners, r.a.winners);
+  const mark = (w, cls) => `<tr class="${cls}"><th scope="row"><span>${avatar(n[w])}${esc(n[w])}</span></th><td class="arany">${r[w].points}</td>${r.seen ? `<td class="${r[w].winners === best ? "arany" : ""}">${r[w].winners}</td><td>${r[w].errors}</td><td>${r[w].wonFor.length ? num(mean(r[w].wonFor), 1) + " s" : "–"}</td>` : "<td>–</td><td>–</td><td>–</td>"}</tr>`;
+  const table = `<table class="adat fo4"><tr><th scope="col"><span class="rejtett">Játékos</span></th><th scope="col">Pontok</th><th scope="col">Nyerő ütés</th><th scope="col">Hiba</th><th scope="col">Átlagos rally</th></tr>${mark("h", "bal")}${mark("a", "jobb")}</table>`;
+  const note = r.seen ? `A nyerő ütés, a hiba, az ütésfajta, a becsapódás és a sebesség a kamera becslése. Átlagos rally: a játékos által megnyert labdamenetek átlagos hossza. A térkép jobb felén ${esc(n.h)}, a bal felén ${esc(n.a)} ütései pattantak. A tempó egy pontja egy vagy több egymás utáni labdamenet átlaga, a két játékos együtt, adogatás nélkül.` : NO_CAMERA;
+  return table + (r.seen ? `<div class="negyed">${share(r.h, r.a)}${map(r, n)}</div>${tempo(r, n)}` : "") + `<p class="apro">${s.winner ? "" : "A meccs még tart, a számok minden ponttal frissülnek. "}${note}</p><h2>${s.winner ? "Ezt vidd magaddal a következő meccsre" : "Eddigi tanácsok"}</h2>` + adviceHtml(r, n);
 }
 function share(...who) {
   const sum = (f) => who.reduce((a, o) => a + f(o), 0), fh = sum((o) => o.fh), bh = sum((o) => o.bh), all = sum((o) => o.shots);
-  return `<section class="panel"><h2>Ütéseloszlás ${est}</h2>${donut([{ label: "Tenyeres", n: fh, color: "var(--pongo-yellow)" }, { label: "Fonák", n: bh, color: "var(--pongo-lila)" }, { label: "Egyéb", n: all - fh - bh, color: "var(--pongo-egyeb)" }], "ütés")}${all > fh + bh ? '<p class="halk">Egyéb: a kamera nem látta, melyik oldalról jött.</p>' : ""}</section>`;
+  return `<section class="panel"><h2>Ütéseloszlás</h2>${donut([{ label: "Tenyeres", n: fh, color: "var(--pongo-yellow)" }, { label: "Fonák", n: bh, color: "var(--pongo-lila)" }, { label: "Egyéb", n: all - fh - bh, color: "var(--pongo-egyeb)" }], "ütés")}</section>`;
 }
-const map = (r, n) => `<section class="panel"><h2>Becsapódási térkép ${est}</h2>${r.h.lands.length + r.a.lands.length ? `${heat(onTable(r.h.lands, r.a.lands), `Becsapódások az asztalon: ${n.a} ${r.a.lands.length}, ${n.h} ${r.h.lands.length} ütése`)}
-  <div class="felirat"><span>Itt pattantak ${esc(n.a)} ütései</span><span>Itt pattantak ${esc(n.h)} ütései</span></div>` : '<p class="halk">Ezen a meccsen nem látott pattanást a kamera.</p>'}</section>`;
+const map = (r, n) => `<section class="panel"><h2>Becsapódási térkép</h2>${r.h.lands.length + r.a.lands.length ? `${heat(onTable(r.h.lands, r.a.lands), `Becsapódások az asztalon: ${n.a} ${r.a.lands.length}, ${n.h} ${r.h.lands.length} ütése`)}` : '<p class="halk">Ezen a meccsen nem látott pattanást a kamera.</p>'}</section>`;
 function tempo(r, n) {
   const pts = r.flow.flatMap((f) => { const v = (rallies[f.rally]?.shots ?? []).filter((x) => x.speed != null && x.kind !== "serve").map((x) => x.speed); return v.length ? [{ v: mean(v), title: `${f.set + 1}. szett, ${res(...f.score)}: ${num(mean(v))} km/h` }] : []; });
   const max = Math.max(r.h.max ?? 0, r.a.max ?? 0), timed = r.h.timed + r.a.timed, avg = timed ? ((r.h.avg ?? 0) * r.h.timed + (r.a.avg ?? 0) * r.a.timed) / timed : null;
   if (!pts.length) return "";
-  return `<section class="panel"><h2>Tempó (ütési sebesség) ${est}</h2><div class="tempo"><div>${line(pts, { labels: ["első labdamenet", "utolsó"], label: `Átlagos ütési sebesség labdamenetenként, ${n.h} és ${n.a} együtt, km/h` })}</div>
-    <dl><div>${ico("villam")}<dt>Max. sebesség</dt><dd>${num(max, 1)} <small>km/h</small></dd></div><div>${ico("meres")}<dt>Átlagsebesség</dt><dd>${num(avg, 1)} <small>km/h</small></dd></div></dl></div>
-    <p class="halk">Egy pont egy labdamenet átlaga, km/h, a két játékos együtt, adogatás nélkül.</p></section>`;
+  // sok labdamenetnél néhányat egy ponttá átlagol, különben a görbe olvashatatlanul ugrál
+  const size = Math.ceil(pts.length / 24), few = size < 2 ? pts : Array.from({ length: Math.ceil(pts.length / size) }, (_, i) => { const g = pts.slice(i * size, (i + 1) * size), v = mean(g.map((p) => p.v)); return { v, title: `${g[0].title.split(":")[0]} és a következők átlaga: ${num(v)} km/h` }; });
+  return `<section class="panel"><div class="tempo"><div class="panel-bal"><h2>Tempó (ütési sebesség)</h2>${line(few, { label: `Átlagos ütési sebesség labdamenetenként, ${n.h} és ${n.a} együtt, km/h` })}</div>
+    <dl><div>${ico("villam")}<dt>Max. sebesség</dt><dd>${num(max, 1)} <small>km/h</small></dd></div><div>${ico("meres")}<dt>Átlagsebesség</dt><dd>${num(avg, 1)} <small>km/h</small></dd></div></dl></div></section>`;
 }
 
 /* ---------- Labdamenetek ---------- */
@@ -68,7 +69,7 @@ function rows(r, n, s, l) {
 /* ---------- Ütések ---------- */
 function shots(r, n) {
   if (!r.seen) return `<section class="panel"><h2>Nincs adat az ütésekről</h2><p>${NO_CAMERA}</p></section>`;
-  return `<div class="ket">${["h", "a"].map((w) => share(r[w]).replace("Ütéseloszlás", () => esc(n[w]))).join("")}</div>${shotsHtml(r, n)}${landsHtml(r, n)}`;
+  return `<div class="ket">${["h", "a"].map((w) => share(r[w]).replace("Ütéseloszlás", () => esc(n[w]))).join("")}</div><p class="apro">Egyéb: a kamera nem látta, tenyeres volt-e vagy fonák.</p>${shotsHtml(r, n)}${landsHtml(r, n)}`;
 }
 
 /* ---------- Videó: a labdamenetek klipjei és a letölthető meccsvideó, csak belépve ---------- */

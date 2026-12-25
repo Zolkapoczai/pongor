@@ -5,7 +5,7 @@ import { mount } from "/js/player.js";
 import { adviceHtml } from "/js/report.js";
 import { MATCHES, names, score } from "/js/rules.js";
 import { num } from "/js/stats.js";
-import { avatar, clock, day, esc, ico, other, res } from "/js/ui.js";
+import { avatar, clock, day, esc, flag, home, ico, other, res } from "/js/ui.js";
 
 const $ = (id) => document.getElementById(id);
 const [id] = location.hash.slice(1).split("/");
@@ -65,25 +65,25 @@ function renderScore(live, s, n, wins, single) {
   shown = key + "|" + total;
   const running = s.cur && !s.winner, done = s.sets.slice(0, s.wins.h + s.wins.a), tap = canEdit && live && !s.winner;
   const side = (w) => {
-    const tag = tap ? "button" : "div", serve = s.server === w ? '<span class="adogat"><i></i>adogat</span>' : "";
-    return `<${tag} class="oldal ${SIDE[w]}" ${tap ? `data-op="point" data-w="${w}" ${off()} aria-label="Pont: ${esc(n[w])}"` : ""}>${avatar(n[w], w)}
-      <span class="nm">${esc(n[w])}${team(w) && team(w) !== n[w] ? `<small>${esc(team(w))}</small>` : ""}</span>
-      <span class="szam">${serve}<b class="${fresh === w ? "uj" : ""}">${running ? s.cur[w === "h" ? 0 : 1] : s.wins[w]}</b></span></${tag}>`;
+    const tag = tap ? "button" : "div", serve = s.server === w ? '<span class="adogat" title="Ő adogat"><span class="rejtett">adogat</span></span>' : "";
+    return `<${tag} class="oldal ${SIDE[w]}" ${tap ? `data-op="point" data-w="${w}" ${off()} aria-label="Pont: ${esc(n[w])}"` : ""}>${avatar(n[w])}
+      <span class="nm">${esc(n[w])}${home(n[w], team(w) === n[w] ? "" : team(w))}</span>
+      <span class="szam"><b class="${fresh === w ? "uj" : ""}">${running ? s.cur[w === "h" ? 0 : 1] : s.wins[w]}</b></span>${serve}</${tag}>`;
   };
   const mid = running ? `<span>${done.length + 1}. szett</span><b>${s.wins.h} – ${s.wins.a}</b>${done.length ? `<small>(${done.map((q) => res(...q)).join(", ")})</small>` : ""}` : `<span>${s.winner ? "Végeredmény" : "nyert szett"}</span>`;
   const event = { set: "Vége a szettnek. Térfélcsere.", ends: "Döntő szett, 5 pont: térfélcsere." }[s.event], P = live?.points ?? [];
-  const row = (w, i) => `<tr class="${SIDE[w]}"><th scope="row"><span>${avatar(n[w], w, "kicsi")}${esc(n[w])}</span></th>${[0, 1, 2, 3, 4].map((k) => { const q = s.sets[k], cur = running && k === done.length; return `<td class="${cur ? "most" : ""} ${q && !cur && q[i] > q[1 - i] ? "nyert" : ""}">${q ? q[i] : cur ? 0 : "–"}</td>`; }).join("")}</tr>`;
+  const row = (w, i) => `<tr class="${SIDE[w]}"><th scope="row"><span>${flag(n[w])}${esc(n[w])}</span></th>${[0, 1, 2, 3, 4].map((k) => { const q = s.sets[k], cur = running && k === done.length; return `<td class="${cur ? "most" : q ? "" : "ures"} ${q && !cur && q[i] > q[1 - i] ? "nyert" : ""}">${q ? q[i] : cur ? 0 : "–"}</td>`; }).join("")}</tr>`;
   const wait = canEdit ? pending(live) : [], p = wait[0];
   $("top").innerHTML = `<h1 class="rejtett">${esc(n.h)} – ${esc(n.a)}</h1>
-    ${single ? "" : `<p class="csapat">${esc(round.home)} <b aria-label="Csapateredmény">${wins.filter((w) => w.h === 3).length} – ${wins.filter((w) => w.a === 3).length}</b> ${esc(round.away)}<span class="apro">${round.no ? esc(round.no) + ". forduló, " : ""}${label(key)}</span></p>
-    <nav class="valaszto" aria-label="Mérkőzés választása">${MATCHES.map((m, i) => `<button data-pick="${m.key}" aria-pressed="${m.key === key}" aria-label="${label(m.key)}">${m.key}<small>${holder(m.key).sets.length ? res(wins[i].h, wins[i].a) : "–"}</small></button>`).join("")}</nav>`}
     <section class="allas ${s.winner ? "zart" : ""}" aria-label="Állás">${side("h")}${side("a")}<div class="kozep">${mid}</div></section>
     ${tap ? `<div class="gombsor"><button class="btn fo" data-op="point" data-w="h" ${off()}>${ico("plusz")}Pont (bal)</button><button class="btn" data-op="remove" data-i="${P.length - 1}" ${P.length && !busy ? "" : "disabled"}>${ico("undo")}Visszavonás</button>
       <button class="btn" data-setend>${ico("zaszlo")}Szett vége</button><button class="btn feher" data-op="point" data-w="a" ${off()}>${ico("plusz")}Pont (jobb)</button></div>` : ""}
     <div role="status">${event ? `<div class="uzenet">${event}</div>` : info ? `<div class="uzenet">${esc(info)}</div>` : ""}</div>${alerts()}
     ${p ? `<section class="panel varakozo" aria-label="Jóváhagyásra vár"><p><b>${wait.length} pont vár jóváhagyásra</b>${question(live, p, n)}</p><div class="sor">${p.ask || p.weak ? "" : `<button class="btn" data-op="fix" data-i="${p.i}" data-w="${p.w}" ${off()}>${ico("pipa")}Jó így</button>`}<a class="btn fo" href="#${id}/jovahagyas">Megnézem</a></div></section>` : ""}
     ${s.extra ? `<div class="uzenet figy">${s.extra} pont a mérkőzés vége után szerepel, ezek nem számítanak. A pontlistában törölhetők.</div>` : ""}
-    ${live || s.sets.length ? `<section class="panel"><table class="adat szettek"><tr><th scope="col">Szettek</th>${[1, 2, 3, 4, 5].map((k) => `<th scope="col">${k}</th>`).join("")}</tr>${row("h", 0)}${row("a", 1)}</table></section>` : ""}`;
+    ${live || s.sets.length ? `<section class="panel tabla"><table class="adat szettek"><tr><th scope="col">Szettek</th>${[1, 2, 3, 4, 5].map((k) => `<th scope="col">${k}</th>`).join("")}</tr>${row("h", 0)}${row("a", 1)}</table></section>` : ""}
+    ${single ? "" : `<p class="csapat">${esc(round.home)} <b aria-label="Csapateredmény">${wins.filter((w) => w.h === 3).length} – ${wins.filter((w) => w.a === 3).length}</b> ${esc(round.away)}<span class="apro">${round.no ? esc(round.no) + ". forduló, " : ""}${label(key)}</span></p>
+    <nav class="valaszto" aria-label="Mérkőzés választása">${MATCHES.map((m, i) => `<button data-pick="${m.key}" aria-pressed="${m.key === key}" aria-label="${label(m.key)}">${m.key}<small>${holder(m.key).sets.length ? res(wins[i].h, wins[i].a) : "–"}</small></button>`).join("")}</nav>`}`;
 }
 function question(live, p, n) {
   if (p.ask) return "A gép nem tudja eldönteni. Kié a pont?";
@@ -98,24 +98,24 @@ function renderReview(live, n) {
   const r = rallies[p.rally], tag = [p.rally ?? p.i, key, !!r?.clips?.length].join();
   if (reviewing !== tag) {
     reviewing = tag; clip = null;
-    box.innerHTML = `<div class="jova"><div id="rv-video"></div><section class="panel"><h2>Esemény észlelve</h2><ul class="esemeny" id="rv-lista"></ul></section></div><p id="rv-t" role="status"></p><section class="dontes" id="rv-b" aria-label="Döntés"></section>`;
+    box.innerHTML = `<div class="jova"><div id="rv-video"></div><div><section class="panel"><h2>Esemény észlelve</h2><ul class="esemeny" id="rv-lista"></ul></section><p id="rv-t" role="status"></p></div></div><section class="dontes" id="rv-b" aria-label="Döntés"></section>`;
     if (r?.clips?.length) clip = mount($("rv-video"), r);
     else $("rv-video").innerHTML = `<div class="nincsklip">${ico("kamera")}<p>${p.rally ? "A klip még töltődik." : "Ehhez a ponthoz nincs videó."}</p></div>`;
   }
   // a hiba kérdése: aki utoljára ért a labdához, elvesztette-e a pontot
   const last = r?.shots.at(-1), winner = p.ask ? null : p.side, fault = !last || !winner ? null : last.side !== winner;
   const item = (icon, text, cls = "") => `<li class="${cls}">${ico(icon)}<span>${text}</span></li>`;
-  $("rv-lista").innerHTML = item("labda", `Labdamenet vége${r ? `<br><small class="halk">${num(r.dur, 1)} mp, ${r.shots.length} ütés</small>` : ""}`)
+  $("rv-lista").innerHTML = item("uto", "Labdamenet vége")
     + item(r?.bounces.length ? "pipa" : "x", `Asztal érintés: ${r ? (r.bounces.length ? "Igen" : "Nem") : "nincs adat"}`, r?.bounces.length ? "jo" : "")
-    + item("x", `Hiba: ${fault === null ? "nem dönthető el" : fault ? "Igen" : "Nem"} <span class="becsles">becslés</span>`)
+    + item("x", `Hiba: ${fault === null ? "nem dönthető el" : fault ? "Igen" : "Nem"}`)
     + item("plusz", p.ask ? "Javaslat: nincs, döntsd el" : `Javaslat: Pont (${SIDE[p.w]})${p.weak ? ", bizonytalan" : ""}`);
-  $("rv-t").innerHTML = `<b>Jóváhagyásra vár: ${list.length}.</b> ${question(live, p, n)}`;
+  $("rv-t").innerHTML = `<b>Jóváhagyásra vár: ${list.length}</b>${question(live, p, n)}${r ? ` <span class="halk">${num(r.dur, 1)} mp, ${r.shots.length} ütés. A felismerés becslés.</span>` : ""}`;
   const lead = p.ask || p.weak ? null : p.w; // bizonytalan javaslatnál egyik játékos sincs előre kijelölve
-  const to = (w, text) => `<button class="btn ${lead === w ? (w === "h" ? "fo" : "feher") : ""}" ${p.ask ? `data-op="answer" data-rally="${p.rally}"` : `data-op="fix" data-i="${p.i}"`} data-w="${w}" ${off()}>${ico(lead === w ? "pipa" : "zaszlo")}${text}<small>${esc(n[w])}</small></button>`;
+  const to = (w, text) => `<button class="btn ${lead === w ? (w === "h" ? "fo" : "feher") : ""}" ${p.ask ? `data-op="answer" data-rally="${p.rally}"` : `data-op="fix" data-i="${p.i}"`} data-w="${w}" title="${esc(n[w])}" ${off()}>${ico(lead === w ? "pipa" : "zaszlo")}${text}</button>`;
   const sure = list.filter((q) => !q.ask).length;
   $("rv-b").innerHTML = `<h2>Döntés</h2>${to("h", "Pont a bal játékosnak")}${to("a", "Pont a jobb játékosnak")}<hr><button class="btn" data-replay ${clip ? "" : "disabled"}>${ico("undo")}Újranézés</button>
-    <div class="sor" style="grid-column:1/-1"><button class="btn" ${p.ask ? `data-op="answer" data-rally="${p.rally}"` : `data-op="remove" data-i="${p.i}"`} style="flex-direction:row;min-height:48px;flex:1 1 160px" ${off()}>${ico("x")}Nem volt pont</button>
-    ${sure > 1 ? `<button class="btn" data-op="approve" style="flex-direction:row;min-height:48px;flex:1 1 160px" ${off()}>${ico("pipa")}Mind jóváhagyása (${sure})</button>` : ""}</div>`;
+    <div class="sor tovabbi"><button class="btn" ${p.ask ? `data-op="answer" data-rally="${p.rally}"` : `data-op="remove" data-i="${p.i}"`} ${off()}>${ico("x")}Nem volt pont</button>
+    ${sure > 1 ? `<button class="btn" data-op="approve" ${off()}>${ico("pipa")}Mind jóváhagyása (${sure})</button>` : ""}</div>`;
 }
 
 /* ---------- az állás alatt ---------- */

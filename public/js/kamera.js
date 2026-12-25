@@ -183,6 +183,8 @@ function onFrame(now, meta) {
   try {
     if (mode === "watch") {
       pipeline.process(video, frameTime(now, meta));
+      // a követő utólag is pótol pontokat, ezért a nyomvonal új végét másoljuk, nem csak az utolsó képet
+      if (rally) { const last = rally.path.at(-1)?.t ?? -Infinity; rally.path.push(...pipeline.trail.filter((p) => p.t > last)); }
       watchSpeed(pipeline.lastRgba);
       pipeline.poseEvery = slow ? 8 : Math.min(8, Math.max(1, Math.round(pipeline.perf.poseMs / 15)));
       frames++;
@@ -193,7 +195,7 @@ function onFrame(now, meta) {
 
 /* ---------- labdamenet ---------- */
 function onEvent(e) {
-  if (e.type === "rallyStart") rally = { start: e.t, shots: [], parts: segments.begin(e.t) };
+  if (e.type === "rallyStart") rally = { start: e.t, shots: [], path: [], parts: segments.begin(e.t) };
   else if (e.type === "shot" && rally) rally.shots.push(e.shot); // a sebesség és a fajta később kerül bele ugyanebbe az objektumba
   else if (e.type === "rallyEnd" && rally) { const r = rally; rally = null; finish(r, e); }
 }
@@ -205,6 +207,7 @@ function finish(r, e) {
     id: crypto.randomUUID(), ...active, dur: Math.max(0, rel(e.t)), fps, sure: j.sure, side: j.ask ? null : SIDE[j.winner],
     shots: r.shots.sort((a, b) => a.t - b.t).map((s) => ({ side: SIDE[s.side], t: rel(s.t), kind: s.kind, stroke: s.stroke, speed: s.speedKmh })),
     bounces: e.bounces.map((b) => ({ side: SIDE[b.side], t: rel(b.t), x: clamp(b.tx / TABLE_LENGTH), y: clamp(b.ty / TABLE_WIDTH) })),
+    path: r.path.slice(0, 3000).map((p) => [rel(p.t), clamp(p.x / video.videoWidth), clamp(p.y / video.videoHeight)]),
   };
   rallies.add({ data, end: performance.now() / 1000, clips: segments.end(r.parts, r.start, e.t) });
 }

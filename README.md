@@ -21,7 +21,7 @@ Az iPhone kamerájához https-cím kell, ezt a laptopon a [Tailscale Funnel](htt
 tailscale funnel --bg 8080
 ```
 
-A címet a `tailscale funnel status` írja ki, kikapcsolás: `tailscale funnel reset`. Az app csak addig érhető el, amíg a szerver fut, és a laptop nem alszik el. Aki ismeri a címet, belépés nélkül is látja a neveket és az eredményeket; a fotókhoz, klipekhez és a szerkesztéshez be kell lépni.
+A címet a `tailscale funnel status` írja ki, kikapcsolás: `tailscale funnel reset`. Az app csak addig érhető el, amíg a szerver fut, és a laptop nem alszik el. Aki ismeri a címet, belépés nélkül is látja a neveket és az eredményeket; a meccslapok fotóihoz, a klipekhez és a szerkesztéshez be kell lépni. A profilban beállított fénykép és a csapatcímer nyilvános, ezért csak a játékos beleegyezésével tölts fel képet.
 
 ## Belépés
 

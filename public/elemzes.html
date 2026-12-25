@@ -2,51 +2,61 @@
 <html lang="hu"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mérkőzés elemzése: Pongo</title>
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png" sizes="192x192"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#080D11">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,900&family=Source+Sans+3:wght@400..700&display=swap">
 <link rel="stylesheet" href="/arculat.css">
 <style>
-main{max-width:1240px}
-#ki{display:flex;flex-direction:column;gap:14px}
-.cim{display:flex;gap:14px;align-items:center;justify-content:space-between}
-.cim p{margin-top:4px}
-.veg{flex:none;border:1px solid var(--pongo-border);border-radius:var(--pongo-radius-panel);background:var(--pongo-surface);padding:8px 16px;text-align:center;font-size:12px;line-height:1.25}
-.veg b{display:block;font-size:25px;font-weight:850;white-space:nowrap}
-.fo4{table-layout:fixed;border-spacing:0}
-.fo4 th,.fo4 td{padding:0 8px;height:52px;text-align:center!important}
-.fo4 th[scope=col]{height:auto;padding-bottom:8px;color:var(--pongo-white);line-height:1.2;vertical-align:bottom}
-.fo4 th:first-child{width:36%;text-align:left!important;padding-left:0;color:var(--pongo-white);font-size:16px;font-weight:700;overflow-wrap:anywhere;line-height:1.2}
-.fo4 th>span:first-child:not(.becsles,.rejtett){display:flex;align-items:center;gap:11px}
-.fo4 .becsles{display:block}
-.fo4 td{font-size:19px;font-weight:800;background:var(--pongo-surface-2);border-top:1px solid var(--pongo-border)}
-.fo4 td:nth-child(even){background:var(--pongo-surface-3)}
-.fo4 .bal td{color:var(--pongo-yellow-hot)}
-.negyed{display:grid;grid-template-columns:1fr 1.05fr;gap:14px}
-.negyed .fank{margin-block:auto}
-.negyed .fank svg{width:clamp(158px,15vw,200px);height:auto}
-.tempo{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px}
-.tempo dl{margin:0;border:1px solid var(--pongo-border);border-radius:var(--pongo-radius-panel);display:grid}
-.tempo dl>div{display:grid;grid-template-columns:40px 1fr;gap:0 12px;align-items:center;padding:12px 16px}
+.fejlec .ful{min-width:39.4rem}
+#ki{display:flex;flex-direction:column;gap:1.2rem}
+.cim{display:flex;gap:1rem;align-items:center;justify-content:space-between;padding:0 .4rem 0 1.05rem}
+.cim p{margin-top:.3rem;font-size:1.53rem}
+.veg{flex:none;min-width:9rem;border:1px solid #39444B;border-radius:var(--pongo-radius-panel);background:linear-gradient(180deg,#1D262C,#151D22);padding:.65rem 1rem .5rem;text-align:center;font-size:1.22rem;line-height:1.2}
+.veg b{display:block;font-size:2.35rem;font-weight:700;line-height:1.15;white-space:nowrap}
+.fo4{table-layout:fixed;border-collapse:separate;border-spacing:0;margin-top:-.2rem}
+.fo4 th,.fo4 td{padding:0 .5rem;height:3.5rem;text-align:center!important;border-top:0}
+.fo4 th[scope=col]{height:auto;padding-bottom:.5rem;color:var(--pongo-white);font-size:1.3rem;font-weight:500;line-height:1.15;vertical-align:bottom}
+.fo4 th[scope=row]{background:#121A1F;color:var(--pongo-white);text-align:left!important;padding-left:1.15rem;font-size:1.65rem;font-weight:600;overflow-wrap:anywhere;line-height:1.1}
+.fo4 th:first-child{width:33%}
+.fo4 th[scope=row]>span{display:flex;align-items:center;gap:1rem}
+.fo4 td{font-size:1.75rem;font-weight:700;background:#182127;border-top:1px solid #2B363D}
+.fo4 td:nth-child(even){background:#222C32}
+.fo4 .bal td{border-top-color:#333F46}
+.fo4 .bal th,.fo4 .bal td:last-child{border-top:1px solid #333F46}
+.fo4 .bal th{border-radius:.6rem 0 0 0;border-top-color:transparent}.fo4 .jobb th{border-radius:0 0 0 .6rem}.fo4 .bal td:last-child{border-radius:0 .6rem 0 0}.fo4 .jobb td:last-child{border-radius:0 0 .6rem 0}
+.fo4 .arany{color:var(--pongo-yellow-hot)}
+.negyed{display:grid;grid-template-columns:1fr 1.04fr;gap:1.2rem}
+.negyed .panel{min-height:16.3rem}
+.negyed .panel:has(.fank){padding-bottom:.7rem;gap:.4rem}
+.tempo{display:grid;grid-template-columns:minmax(0,1fr) 17.3rem;gap:1.75rem}
+.tempo .panel-bal{display:flex;flex-direction:column;gap:1.6rem;min-width:0;padding-bottom:.3rem}
+.tempo dl{margin:.1rem -.7rem .1rem 0;border:1px solid var(--pongo-border);border-radius:var(--pongo-radius-panel);display:grid}
+.tempo dl>div{display:grid;grid-template-columns:3.2rem 1fr;column-gap:1.4rem;align-items:center;align-content:center;padding:.7rem 1rem .7rem 1.7rem}
 .tempo dl>div+div{border-top:1px solid var(--pongo-border)}
-.tempo dl .ico{grid-row:1/3;width:36px;height:36px;color:var(--pongo-yellow)}
-.tempo dt{font-size:14px;color:var(--pongo-muted)}
-.tempo dd{margin:0;font-size:22px;font-weight:850}
-.tempo dd small{font-size:14px}
+.tempo dl .ico{grid-row:1/3;width:3.2rem;height:3.2rem;color:var(--pongo-yellow);stroke-width:1.5}
+.tempo dt{font-size:1.35rem;line-height:1.2}
+.tempo dd{margin:0;font-size:2.15rem;font-weight:700;line-height:1.2;white-space:nowrap}
+.tempo dd small{font-size:1.5rem;font-weight:600}
 .menetek{list-style:none;margin:0;padding:0}
-.menetek li{display:grid;grid-template-columns:62px minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;min-height:50px;border-top:1px solid var(--pongo-surface-3)}
+.menetek li{display:grid;grid-template-columns:4.8rem minmax(0,1fr) auto auto;gap:.3rem 1.1rem;align-items:center;min-height:3.9rem;border-top:1px solid var(--pongo-border)}
 .menetek li:first-child{border-top:0}
-.menetek b{font-weight:800}
-.menetek .k{font-size:14px;color:var(--pongo-muted);white-space:nowrap}
-.menetek .ikon{background:var(--pongo-surface-3)}
+.menetek b{font-size:1.6rem;font-weight:700}
+.menetek .k{font-size:1.2rem;color:var(--pongo-muted);white-space:nowrap}
+.menetek .ikon{background:#232C32}
+.menetek .ikon .ico{width:1.35rem;height:1.35rem}
 .menetek .ikon[aria-pressed=true]{background:var(--pongo-yellow);color:var(--pongo-ink)}
-.videok{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
-.videok .panel{max-height:640px;overflow:auto}
-textarea{resize:vertical;font-size:14px}
+.videok{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.2rem;align-items:start}
+.videok .panel{max-height:44rem;overflow:auto}
+.videok .menetek li{grid-template-columns:4.2rem minmax(0,1fr) auto}.videok .menetek .k{grid-column:2;grid-row:2;padding-bottom:.5rem}.videok .menetek .ikon{grid-row:1/3;grid-column:3}
+textarea{resize:vertical;font-size:1.2rem}
 progress{width:100%;accent-color:var(--pongo-yellow)}
-label.mezo{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--pongo-muted)}
-@media (max-width:800px){.negyed,.tempo,.videok{grid-template-columns:minmax(0,1fr)}.tempo dl{grid-template-columns:1fr 1fr}.tempo dl>div+div{border-top:0;border-left:1px solid var(--pongo-border)}.tempo dl>div{padding:10px;grid-template-columns:28px 1fr;gap:0 8px}.tempo dl .ico{width:26px;height:26px}.tempo dd{font-size:18px}}
-@media (max-width:520px){.fo4 th:first-child{width:30%;font-size:14px}.fo4 .avatar{display:none}.fo4 th,.fo4 td{padding-inline:3px;font-size:16px}.fo4 th[scope=col]{font-size:12px}.fo4 .becsles{font-size:11px}.panel{padding:13px 12px}.menetek li{grid-template-columns:52px minmax(0,1fr) auto}.menetek .k{grid-column:2;grid-row:2;padding-bottom:6px}.menetek .ikon{grid-row:1/3;grid-column:3}}
+label.mezo{display:flex;flex-direction:column;gap:.4rem;color:var(--pongo-muted)}
+@media (max-width:759px){
+  .fejlec .ful{min-width:0}.cim{padding:0}.cim p{font-size:1.3rem}.cim h1{font-size:2.2rem}.veg{min-width:7.5rem;padding-inline:.7rem}
+  .negyed,.tempo,.videok{grid-template-columns:minmax(0,1fr)}.tempo dl{grid-template-columns:1fr 1fr;margin:0}.tempo dl>div+div{border-top:0;border-left:1px solid var(--pongo-border)}.tempo dl>div{padding:.7rem .8rem;grid-template-columns:2.2rem 1fr;column-gap:.7rem}.tempo dl .ico{width:2.2rem;height:2.2rem}.tempo dt{font-size:1.15rem}.tempo dd{font-size:1.7rem}.tempo dd small{font-size:1.15rem}
+  .fo4 th:first-child{width:30%}.fo4 th[scope=row]{font-size:1.3rem;padding-left:.7rem}.fo4 th[scope=row] .avatar{display:none}.fo4 th[scope=col]{font-size:1.1rem;padding-inline:.15rem}.fo4 td{font-size:1.5rem;padding-inline:.2rem}
+  .menetek li{grid-template-columns:4.5rem minmax(0,1fr) auto}.menetek .k{grid-column:2;grid-row:2;padding-bottom:.5rem}.menetek .ikon{grid-row:1/3;grid-column:3}
+}
 </style></head><body>
 <header class="fejlec" data-back="/meccsek.html"><nav class="ful vege" id="ful" aria-label="Elemzés részei"></nav></header>
 <main id="ki"><p>Betöltés…</p></main>

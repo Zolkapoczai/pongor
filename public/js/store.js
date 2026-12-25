@@ -19,6 +19,7 @@
     on("init", (d) => { state = d; emit(); });
     on("doc", ({ path, data }) => {
       if (path === "meta/aliases") state.aliases = data;
+      else if (path === "meta/faces") state.faces = data;
       else if (path === "active" || path === "camera") state[path] = data;
       else {
         const id = path.slice("rounds/".length);
@@ -55,9 +56,11 @@
       delete: (rev) => send("DELETE", "/api/docs/" + path + (rev === undefined ? "" : "?rev=" + rev)),
     }),
   };
+  // fénykép, ország, klub egy játékoshoz (players) vagy címer egy csapathoz (teams), név szerint; a napló névegyesítését is követi
+  const face = (kind, name) => { const n = String(name ?? "").trim(); return state?.faces?.[kind]?.[((kind === "players" && state.aliases?.map?.[n]) || n).toLocaleLowerCase("hu")]; };
   const me = () => send("GET", "/api/me").catch(() => ({ edit: false }));
   window.pongo = {
-    onState, me, send,
+    onState, me, send, face,
     login: (code) => send("POST", "/api/login", { code }),
     live: (id, body) => send("POST", `/api/rounds/${id}/live`, body),
     async use(name) {

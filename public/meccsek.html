@@ -2,14 +2,15 @@
 <html lang="hu"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Elemzés: Pongo</title>
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png" sizes="192x192"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#080D11">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,900&family=Source+Sans+3:wght@400..700&display=swap">
 <link rel="stylesheet" href="/arculat.css">
 <style>
-main{max-width:1240px}
-.lista strong{color:var(--pongo-warning);font-weight:650;font-size:13px;display:block}
-.lista .nev .avatar+.avatar{margin-left:-15px}
+.lista{--oszlop:9rem minmax(0,1.6fr) 5.4rem minmax(0,1.1fr) 7rem}
+.listafej{--oszlop:9rem minmax(0,1.6fr) 5.4rem minmax(0,1.1fr) 7rem}
+.lista strong{color:var(--pongo-warning);font-weight:600;font-size:1.2rem;display:block}
+.lista .nev .avatar+.avatar{margin-left:-1.7rem}
 .kapcs{justify-content:space-between}
 </style></head><body>
 <header class="fejlec" data-back="/"><h1>Elemzés</h1></header>
@@ -38,9 +39,9 @@ pongo.onState((s) => {
   $("list").innerHTML = list.map((x, i) => {
     const { round, key, s: q, at, waiting } = x, n = names(round, key), h = n.h.join(" / "), a = n.a.join(" / "), now = isLive(x), sets = q.sets.map((v) => res(...v)).join(", ");
     const to = q.winner || !now ? `/elemzes.html#${esc(round.id)}/${key}` : `/elo.html#${esc(round.id)}`;
-    return `<li><span class="datum">${day(at)}</span><a class="nev" href="${to}" data-i="${i}">${avatar(h, "h", "kicsi")}${avatar(a, "a", "kicsi")}<span>${esc(h)} – ${esc(a)}${round.source === "single" ? "" : `<small>${esc(round.home)} – ${esc(round.away)}</small>`}</span></a>
+    return `<li><span class="datum">${day(at)}</span><a class="nev" href="${to}" data-i="${i}">${avatar(h, "kicsi")}${avatar(a, "kicsi")}<span>${esc(h)} – ${esc(a)}${round.source === "single" ? "" : `<small>${esc(round.home)} – ${esc(round.away)}</small>`}</span></a>
       <span class="ered">${q.wins.h} – ${q.wins.a}</span><span>${now ? allapot("jo", "labda", "Most megy") : q.winner ? allapot("jo", "pipa", "Elemzve") : allapot("", "ora", "Félbemaradt")}${waiting ? `<strong>${waiting} pont vár jóváhagyásra</strong>` : ""}${sets ? `<span class="apro" style="display:block">${sets}</span>` : ""}</span>
-      <span class="gombok">${round.live[key].points.some((p) => p.clip) ? `<a class="ikon lej" href="/elemzes.html#${esc(round.id)}/${key}/video" data-i="${i}" aria-label="Videó: ${esc(h)} – ${esc(a)}">${ico("indit")}</a>` : `<button class="ikon lej" disabled aria-label="Nincs videó: ${esc(h)} – ${esc(a)}">${ico("indit")}</button>`}
+      <span class="gombok">${round.live[key].points.some((p) => p.clip) ? `<a class="ikon lej" href="/elemzes.html#${esc(round.id)}/${key}/video" data-i="${i}" aria-label="Videó: ${esc(h)} – ${esc(a)}">${ico("indit")}</a>` : `<a class="ikon lej" href="${to}" data-i="${i}" aria-label="Megnyitás: ${esc(h)} – ${esc(a)}">${ico("indit")}</a>`}
       <details class="tobb"><summary class="ikon" aria-label="Műveletek: ${esc(h)} – ${esc(a)}">${ico("tobb")}</summary><div><a href="/elo.html#${esc(round.id)}" data-i="${i}">${edit && !q.winner ? "Pontozás folytatása" : "Állás"}</a><a href="/elemzes.html#${esc(round.id)}/${key}" data-i="${i}">Elemzés</a>
       ${edit && waiting ? `<a href="/elo.html#${esc(round.id)}/jovahagyas" data-i="${i}">Pontok jóváhagyása</a>` : ""}${edit && round.source === "single" ? `<button class="hiba" data-del="${i}">Törlés</button>` : ""}</div></details></span></li>`;
   }).join("");
