@@ -50,7 +50,12 @@ A 3. szakaszhoz a szervernek https-címen kell futnia, mert az iPhone csak ott e
 
 ```
 server.js               fájlkiszolgálás, API, élő frissítés, jogosultság
-public/index.html       főoldal: új meccs, kamera, felvett meccsek
+public/arculat.css      közös arculat, a parancs hozzá: docs/arculat.md
+public/index.html       nyitóoldal: videó, új meccs, hogyan megy, példa elemzés
+public/meccsek.html     felvett meccsek
+public/js/menu.js       az asztal-menü minden oldalon
+public/js/analysis.js   meccselemzés és tanácsok, public/js/report.js mutatja meg
+public/video/           háttérvideók: Mixkit 101288 és Pexels 29323695, átszínezve
 public/jatekosok.html   játékosonként összesített statisztika a felvett egyesekből
 public/naplo.html       a Meccslap-napló: csapatmeccsek lapjai, tabella, kimutatások
 public/elo.html         élő pontozó és eredményjelző
