@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Játékosok: Pongo</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#0e4a73">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{--bg:#f2f5f7;--surface:#fff;--ink:#13212c;--muted:#5a6b78;--line:#d3dce3;--table:#0e4a73;--ball:#f08a24;--lose:#a8362f;color-scheme:light;
+  --display:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0c151c;--surface:#14212b;--ink:#e5edf2;--muted:#93a5b2;--line:#273947;--table:#103f60;--ball:#f59a3c;--lose:#f08a82;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);font-variant-numeric:tabular-nums;
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;gap:12px}
+h1{font:700 22px/1.1 var(--display);margin:0}
+h2{font:700 16px var(--display);margin:18px 0 6px}
+p{margin:0;color:var(--muted)}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 16px;min-height:44px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;font-weight:500}
+#list{display:flex;flex-direction:column;gap:8px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+details[open]{padding-bottom:14px}
+summary{cursor:pointer;padding:14px 0;min-height:48px}
+summary b{font:700 17px/1.25 var(--display);overflow-wrap:anywhere;margin-right:8px}
+summary span{color:var(--muted)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+td,th{padding:7px 8px;border-top:1px solid var(--line);text-align:right;font-weight:500;white-space:nowrap}
+th{font-weight:400;color:var(--muted)}
+tr>:first-child{text-align:left;padding-left:0;white-space:normal}
+td a{color:inherit}
+svg{display:block;width:100%;max-width:260px;height:auto}
+#err{color:var(--lose);font-weight:500}
+</style></head><body>
+<main>
+  <header><a class="btn" href="/">Vissza</a><h1>Játékosok</h1></header>
+  <p id="err" role="alert" hidden>A kamera adatait nem sikerült betölteni, az ütések és a sebesség hiányozhat.</p>
+  <div id="list"><p>Betöltés…</p></div>
+  <p>Név szerint összesít, ezért mindig ugyanúgy írd be a nevet. A páros és a név nélkül indított oldal nem számít bele. A jóváhagyásra váró pontok igen, ezért egy javítás után a számok változhatnak.</p>
+</main>
+<script src="/js/store.js"></script>
+<script type="module">
+import { careers } from "/js/career.js";
+import { recorded } from "/js/single.js";
+import { CAMERA_ROWS, landMap, num, SERVE_ROW, share } from "/js/stats.js";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const day = (t) => new Date(t).toLocaleDateString("hu-HU", { year: "numeric", month: "short", day: "numeric" });
+let state = null, list = [];
+const open = new Set(), rallies = {}, got = new Map();
+
+function render() {
+  list = careers(state.rounds, rallies, state.aliases?.map);
+  $("list").innerHTML = list.map((p, i) => {
+    const row = ([t, f]) => `<tr><th scope="row">${t}</th><td>${f(p)}</td></tr>`;
+    return `<details data-i="${i}" ${open.has(p.id) ? "open" : ""}><summary><b>${esc(p.name)}</b><span>${p.won} győzelem, ${p.lost} vereség</span></summary>
+      <table>${row(["Megnyert pont", (o) => share(o.points, o.played)])}${row(SERVE_ROW)}${p.shots ? CAMERA_ROWS.map(row).join("") : ""}</table>
+      ${p.shots ? "" : "<p>A sebesség és az ütések akkor jelennek meg, ha a kamera is figyelt.</p>"}
+      ${p.lands.length ? `<h2>Hová ment a labda</h2>${landMap(p.lands, esc(p.name))}<p>Az ütő játékos szemszögéből, alul a háló.</p>` : ""}
+      <h2>Meccsek</h2><div class="scroll"><table><tr><th scope="col">Ellenfél</th><th scope="col">Szett</th><th scope="col">Átlag km/h</th><th scope="col">Max km/h</th></tr>
+      ${p.matches.map((m, k) => `<tr><td><a href="/elo.html#${esc(m.id)}" data-m="${k}">${esc(m.versus)}</a><br><small>${esc(day(m.at))}${m.done ? "" : ", félbemaradt"}</small></td><td>${m.sets.join(":")}</td><td>${num(m.avg)}</td><td>${num(m.max)}</td></tr>`).join("")}</table></div></details>`;
+  }).join("") || "<p>Még nincs névvel felvett meccs. A főoldalon írd be a két nevet, és indítsd el az elsőt.</p>";
+}
+
+// a labdamenetek nincsenek az élő csatornán: csak azt a meccset kérjük le, amelyikhez új érkezett
+// shortcut: meccsenként egy kérés, száz meccs fölött egyetlen összevont végpont kell
+async function load() {
+  const jobs = recorded(state.rounds).filter((x) => x.key !== "P").map(async ({ round, key }) => {
+    const at = round.id + "/" + key, sig = round.live[key].points.map((p) => p.rally).filter(Boolean).join();
+    if (!sig || got.get(at) === sig) return false;
+    got.set(at, sig);
+    try { Object.assign(rallies, await pongo.send("GET", `/api/rallies?round=${encodeURIComponent(round.id)}&match=${key}`)); return true; }
+    catch (x) { got.delete(at); throw x; }
+  });
+  const done = await Promise.allSettled(jobs);
+  $("err").hidden = !done.some((d) => d.status === "rejected");
+  if (done.some((d) => d.value)) render();
+}
+pongo.onState((s) => { state = s; render(); load(); });
+
+$("list").addEventListener("toggle", (e) => { const { id } = list[e.target.dataset.i]; e.target.open ? open.add(id) : open.delete(id); }, true);
+$("list").addEventListener("click", (e) => { // csapatmeccsnél ez a mérkőzés nyílik meg
+  const a = e.target.closest("[data-m]");
+  if (a) { const m = list[a.closest("details").dataset.i].matches[a.dataset.m]; sessionStorage.setItem("pongo-m-" + m.id, m.key); }
+});
+</script>
+</body></html>

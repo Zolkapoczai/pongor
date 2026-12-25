@@ -1,11 +1,10 @@
 // Élő állás és jóváhagyás: laptopon, táblagépen vagy másik telefonon. Kód nélkül csak nézni lehet.
 import { MATCHES, names, score } from "/js/rules.js";
-import { matchStats } from "/js/stats.js";
+import { CAMERA_ROWS, landMap, matchStats, num, SERVE_ROW } from "/js/stats.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const other = (s) => (s === "h" ? "a" : "h");
-const num = (v, d = 0) => (v == null ? "–" : v.toFixed(d).replace(".", ","));
 const id = location.hash.slice(1);
 const canEdit = (await pongo.me()).edit;
 let round = null, active = null, camera = null, seenCam = 0, key = sessionStorage.getItem("pongo-m-" + id), busy = false, error = "", showAll = false;
@@ -16,7 +15,6 @@ const plain = (sets) => ({ h: sets.filter((s) => s[0] >= 11 && s[0] - s[1] >= 2)
 const label = (k) => (k === "P" ? "Páros" : k + ". mérkőzés");
 const off = () => (busy ? "disabled" : "");
 const CAM = { watching: ["ok", "figyel"], slow: ["mid", "figyel, de lassú a telefon, pontok kimaradhatnak"], idle: ["mid", "indításra vár"], corners: ["mid", "sarkok beállítása"], "no-table": ["", "nem látja az asztalt"], unstable: ["", "mozog a kép"], dark: ["", "túl sötét a kép"] };
-const KINDS = { drive: "Támadó ütés", smash: "Lecsapás", push: "Tolás", lob: "Ívelt ütés" };
 
 function nm() { const n = names(round, key); return { h: n.h.join(" / ") || "Hazai", a: n.a.join(" / ") || "Vendég" }; }
 function camLine() {
@@ -121,15 +119,12 @@ function renderRest(live, s, sets, n) {
 }
 function stats(live, n) {
   if (!live.points.length) return "";
-  const s = matchStats(live, rallies), row = (t, f) => `<tr><th scope="row">${t}</th><td>${f(s.h)}</td><td>${f(s.a)}</td></tr>`;
-  const map = (w) => `<figure><svg viewBox="0 0 153 137" role="img" aria-label="${esc(n[w])} becsapódásai az ellenfél térfelén"><rect width="153" height="137" rx="3" fill="var(--table)"/><path d="M76.5 0V137" stroke="#fff" stroke-width=".8"/><path d="M0 136H153" stroke="#fff" stroke-width="3" stroke-dasharray="4 3"/>${s[w].lands.map((l) => `<circle cx="${(l.across * 153).toFixed(1)}" cy="${((1 - l.depth) * 137).toFixed(1)}" r="4" fill="var(--ball)" fill-opacity=".8"/>`).join("")}</svg><figcaption>${esc(n[w])}</figcaption></figure>`;
-  const won = (o, k, m) => (o[m] ? `${o[k]}/${o[m]} (${num(o[k] / o[m] * 100)}%)` : "–");
+  const s = matchStats(live, rallies), row = ([t, f]) => `<tr><th scope="row">${t}</th><td>${f(s.h)}</td><td>${f(s.a)}</td></tr>`;
+  const map = (w) => `<figure>${landMap(s[w].lands, esc(n[w]))}<figcaption>${esc(n[w])}</figcaption></figure>`;
   let h = `<section class="card"><h2>Statisztika</h2><div style="overflow-x:auto"><table><tr><th scope="row"></th><th scope="col">${esc(n.h)}</th><th scope="col">${esc(n.a)}</th></tr>
-    ${row("Megnyert pont", (o) => o.points)}${row("Saját adogatásból nyert", (o) => won(o, "serveWon", "serves"))}`;
+    ${row(["Megnyert pont", (o) => o.points])}${row(SERVE_ROW)}`;
   if (!s.seen) return h + `</table></div><p>A sebesség, az ütések és a becsapódások akkor jelennek meg, ha a kamera figyel.</p></section>`;
-  h += row("Leggyorsabb ütés, becslés", (o) => (o.max == null ? "–" : `${num(o.max)} km/h`)) + row("Átlagos sebesség, becslés", (o) => (o.avg == null ? "–" : `${num(o.avg)} km/h`))
-    + row("Ütések", (o) => o.shots) + row("Tenyeres / fonák, becslés", (o) => (o.fh + o.bh ? `${o.fh} / ${o.bh}` : "–"))
-    + Object.entries(KINDS).map(([k, t]) => row(t + ", becslés", (o) => o.kinds[k] ?? 0)).join("");
+  h += CAMERA_ROWS.map(row).join("");
   return h + `</table></div><p>${s.seen} labdamenet a kamerától, átlagosan ${num(s.avgShots, 1)} ütés és ${num(s.avgDur, 1)} mp. A leghosszabb ${s.longest} ütés.</p>
     <h2>Hová ment a labda</h2><p>Az ütő játékos szemszögéből, alul a háló.</p><div class="maps">${map("h")}${map("a")}</div></section>`;
 }

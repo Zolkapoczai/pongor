@@ -31,6 +31,17 @@ export function matchStats(live, rallies) {
       out[other(who(b.side))].lands.push({ depth: Math.abs(b.x - 0.5) * 2, across: fromLeft ? 1 - b.y : b.y });
     });
   });
-  for (const o of [out.h, out.a]) { o.avg = mean(o.speeds); delete o.speeds; }
+  for (const o of [out.h, out.a]) { o.avg = mean(o.speeds); o.timed = o.speeds.length; delete o.speeds; }
   return { ...out, seen: seen.length, longest: Math.max(0, ...seen.map((r) => r.shots.length)), avgShots: mean(seen.map((r) => r.shots.length)), avgDur: mean(seen.map((r) => r.dur)) };
 }
+
+/* ---------- megjelenítés: a meccs oldala és a Játékosok oldal ugyanazokat a sorokat mutatja ---------- */
+export const num = (v, d = 0) => (v == null ? "–" : v.toFixed(d).replace(".", ","));
+export const share = (n, of) => (of ? `${n}/${of} (${num(n / of * 100)}%)` : "–");
+const kmh = (v) => (v == null ? "–" : `${num(v)} km/h`);
+const KINDS = { drive: "Támadó ütés", smash: "Lecsapás", push: "Tolás", lob: "Ívelt ütés" };
+export const SERVE_ROW = ["Saját adogatásból nyert", (o) => share(o.serveWon, o.serves)];
+export const CAMERA_ROWS = [["Leggyorsabb ütés, becslés", (o) => kmh(o.max)], ["Átlagos sebesség, becslés", (o) => kmh(o.avg)], ["Ütések", (o) => o.shots],
+  ["Tenyeres / fonák, becslés", (o) => (o.fh + o.bh ? `${o.fh} / ${o.bh}` : "–")], ...Object.entries(KINDS).map(([k, t]) => [t + ", becslés", (o) => o.kinds[k] ?? 0])];
+// az ellenfél térfele az ütő játékos szemszögéből, alul a háló; a label már HTML-biztos szöveg
+export const landMap = (lands, label) => `<svg viewBox="0 0 153 137" role="img" aria-label="${label} becsapódásai az ellenfél térfelén"><rect width="153" height="137" rx="3" fill="var(--table)"/><path d="M76.5 0V137" stroke="#fff" stroke-width=".8"/><path d="M0 136H153" stroke="#fff" stroke-width="3" stroke-dasharray="4 3"/>${lands.map((l) => `<circle cx="${(l.across * 153).toFixed(1)}" cy="${((1 - l.depth) * 137).toFixed(1)}" r="4" fill="var(--ball)" fill-opacity=".8"/>`).join("")}</svg>`;

@@ -51,6 +51,7 @@ A 3. szakaszhoz a szervernek https-címen kell futnia, mert az iPhone csak ott e
 ```
 server.js               fájlkiszolgálás, API, élő frissítés, jogosultság
 public/index.html       főoldal: új meccs, kamera, felvett meccsek
+public/jatekosok.html   játékosonként összesített statisztika a felvett egyesekből
 public/naplo.html       a Meccslap-napló: csapatmeccsek lapjai, tabella, kimutatások
 public/elo.html         élő pontozó és eredményjelző
 public/js/rules.js      szabálymotor, a szerver és a böngésző is ezt használja
