@@ -54,7 +54,7 @@ public/index.html       a Meccslap-napló, a claude.ai-függés nélkül
 public/elo.html         élő pontozó és eredményjelző
 public/js/rules.js      szabálymotor, a szerver és a böngésző is ezt használja
 public/js/store.js      adatréteg a böngészőben (a claude.ai adatbázisa helyett)
-public/belepes.html     belépés szerkesztői kóddal
+public/belepes.html     belépés a kapott linkkel
 test/rules.test.js
 test/server.test.js
 data/                   fordulók, fotók, szerkesztői kód (nem kerül verziókezelésbe)
@@ -94,7 +94,7 @@ A `point`, `fix` és `remove` küldi, hány pontot látott a küldő (`n`). Ha k
 - A felület nyelve magyar. A meglévő színek és betűk maradnak.
 - Szabályok: MOATSZ szabálykönyv 2024, 2.11, 2.12, 2.13. A mérkőzés 3 nyert szettig tart.
 - A szerver alapból csak a saját gépen érhető el (`127.0.0.1`), kifelé külön kell megnyitni (`HOST`).
-- A lap neveket tartalmaz: keresőből kizárva (`noindex`), a fotók és aláírások csak kóddal láthatók.
+- A lap neveket tartalmaz: keresőből kizárva (`noindex`), a fotók és aláírások csak belépve láthatók. A felhasználó döntése (2026-12-25): kódbeírás helyett belépő link.
 
 ### Amire külön figyelünk
 
@@ -155,6 +155,8 @@ iPhone (kamera.html) --labdamenet, klip--> szerver --élő csatorna--> laptop, t
 |---|---|
 | `public/js/vision/` | a pingpong-vision labdakövetője, eltérések a mappa README-jében |
 | `public/js/kamera.js` | kamera, sarkok, labdamenet elküldése; gyenge térerőnél sorban áll |
+| `public/js/vision/camera-guide.js` | állványsegéd: hely, méret, dőlés, remegés; csak tanácsol, nem tilt |
+| `public/js/vision/guards.js` | lassulásvédelem: 10 mp-nyi 12 kép/mp alatti vagy ismétlődő kép után kis kép, ritkább testtartás-felismerés és jelzés a másik eszközön; 30 jó mp után visszaáll |
 | `public/js/segments.js` | rövid klipek felvétele, legfeljebb kb. 13 mp-es darabokban |
 | `public/js/elo.js` | állás, jóváhagyás klippel, statisztika, meccsvideó |
 | `public/js/stats.js` | statisztika a pontnaplóból és a labdamenetekből |
@@ -166,7 +168,7 @@ iPhone (kamera.html) --labdamenet, klip--> szerver --élő csatorna--> laptop, t
 - Egyértelmű labdamenet: beleszámít az állásba, de jóváhagyásra vár.
 - Kérdéses labdamenet: nem számít, amíg ember meg nem mondja, kié a pont.
 - Ha valaki kézzel is koppintott 5 mp-en belül, a kettő egy pont, és az emberé az igaz.
-- A labdamenetek részletei a `data/rallies`, a klipek a `data/clips`, a kész videók a `data/film` mappába kerülnek. A klipek és videók csak kóddal láthatók.
+- A labdamenetek részletei a `data/rallies`, a klipek a `data/clips`, a kész videók a `data/film` mappába kerülnek. A klipek és videók csak belépve láthatók.
 
 **Meccsvideó:** csak a labdamenetek, a sarokban az állással, hozzá cím és leírás szettenkénti időpontokkal. A feltöltés kézi, a YouTube felületén. Közvetlen feltöltéshez saját Google Cloud-projekt kell, ez külön döntés.
 

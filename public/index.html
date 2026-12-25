@@ -219,7 +219,7 @@ details.box summary{cursor:pointer;font-weight:500}
   <div class="pg" id="v-stat" hidden></div>
   <div class="pg" id="v-round" hidden></div>
   <div class="pg" id="v-new" hidden></div>
-  <p class="hint" id="login" hidden><a href="/belepes.html" style="color:inherit">Belépés szerkesztői kóddal</a></p>
+  <p class="hint" id="login" hidden><a href="/belepes.html" style="color:inherit">Belépés a kapott linkkel</a></p>
 </div>
 
 <script src="/js/store.js"></script>
@@ -319,7 +319,7 @@ function renderFilters(){const R=S.rounds,f=S.flt,el=$('flt');
   $('f-reset').addEventListener('click',()=>{S.flt={season:'',group:'',team:topTeam(R),from:'',to:''};renderFilters();renderViews()})}
 
 /* ---------- összesítő ---------- */
-function emptyHtml(){return `<div class="empty"><h3>Még nincs felvitt forduló</h3><p>Az első forduló felvitele három lépés: alapadatok, a meccslap fotója, majd az ellenőrzés a fotó mellett. Fotó nélkül kézzel is mehet.</p>${S.editable?'<button class="solid" data-go="uj-fordulo">Első forduló felvitele</button>':'<p>Fordulót szerkesztői kóddal lehet felvinni.</p><a href="/belepes.html">Belépés kóddal</a>'}</div>`}
+function emptyHtml(){return `<div class="empty"><h3>Még nincs felvitt forduló</h3><p>Az első forduló felvitele három lépés: alapadatok, a meccslap fotója, majd az ellenőrzés a fotó mellett. Fotó nélkül kézzel is mehet.</p>${S.editable?'<button class="solid" data-go="uj-fordulo">Első forduló felvitele</button>':'<p>Fordulót a kapott linkkel belépve lehet felvinni.</p><a href="/belepes.html">Belépés kóddal</a>'}</div>`}
 function renderSummary(){const el=$('v-sum');
   if(!S.loaded){el.innerHTML='<p class="hint">Fordulók betöltése…</p>';return}
   if(!S.rounds.length){el.innerHTML=emptyHtml();return}

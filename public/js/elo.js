@@ -15,7 +15,7 @@ const holder = (k) => (k === "P" ? round.dbl : round.sg.find((m) => String(m.no)
 const plain = (sets) => ({ h: sets.filter((s) => s[0] >= 11 && s[0] - s[1] >= 2).length, a: sets.filter((s) => s[1] >= 11 && s[1] - s[0] >= 2).length });
 const label = (k) => (k === "P" ? "Páros" : k + ". mérkőzés");
 const off = () => (busy ? "disabled" : "");
-const CAM = { watching: ["ok", "figyel"], idle: ["mid", "indításra vár"], corners: ["mid", "sarkok beállítása"], "no-table": ["", "nem látja az asztalt"], unstable: ["", "mozog a kép"], dark: ["", "túl sötét a kép"] };
+const CAM = { watching: ["ok", "figyel"], slow: ["mid", "figyel, de lassú a telefon, pontok kimaradhatnak"], idle: ["mid", "indításra vár"], corners: ["mid", "sarkok beállítása"], "no-table": ["", "nem látja az asztalt"], unstable: ["", "mozog a kép"], dark: ["", "túl sötét a kép"] };
 const KINDS = { drive: "Támadó ütés", smash: "Lecsapás", push: "Tolás", lob: "Ívelt ütés" };
 
 function nm() { const n = names(round, key); return { h: n.h.join(" / ") || "Hazai", a: n.a.join(" / ") || "Vendég" }; }
@@ -113,7 +113,7 @@ function renderRest(live, s, sets, n) {
         <button class="btn" data-op="remove" data-i="${i}" ${off()} aria-label="${last[0]}:${last[1]}, a pont törlése">Törlés</button></span>` : ""}</li>`;
     }).join("")}</ul>${idx.length < P.length ? `<button class="btn" data-all>Mind a ${P.length} pont</button>` : ""}</section>`;
   }
-  if (!canEdit) h += `<p>Csak nézed az állást. Pontozáshoz <a href="/belepes.html" style="color:inherit">lépj be a szerkesztői kóddal</a>.</p>`;
+  if (!canEdit) h += `<p>Csak nézed az állást. Pontozáshoz <a href="/belepes.html" style="color:inherit">lépj be a kapott linkkel</a>.</p>`;
   $("rest").innerHTML = h;
 }
 function stats(live, n) {

@@ -1,7 +1,9 @@
 // A kamera oldala: figyeli az asztalt, és minden labdamenetet elküld a szervernek. Állást nem mutat és nem dönt,
 // a pontokat a másik eszközön (elo.html) hagyják jóvá.
 import { combineRefines, refineCorners } from "/js/vision/calib-refine.js";
+import { estimateShift, judgeAngle, judgeFraming, judgeLevel, judgePosition, judgeShake, phoneTilt } from "/js/vision/camera-guide.js";
 import { TABLE_LENGTH, TABLE_WIDTH } from "/js/vision/geom.js";
+import { LOW_LIGHT, StarveWatch, frameLuma, frameSig } from "/js/vision/guards.js";
 import { Pipeline } from "/js/vision/pipeline.js";
 import { judgePoint } from "/js/vision/point.js";
 import { createPose } from "/js/vision/pose.js";
@@ -10,21 +12,22 @@ import { Segments } from "/js/segments.js";
 const $ = (id) => document.getElementById(id);
 const video = $("v"), svg = $("o");
 const STATES = {
-  watching: ["ok", "Figyelek"], idle: ["", "Indíts mérkőzést a másik eszközön"], corners: ["", "Sarkok beállítása"],
+  watching: ["ok", "Figyelek"], slow: ["", "Figyelek, de lassú a telefon"], idle: ["", "Indíts mérkőzést a másik eszközön"], corners: ["", "Sarkok beállítása"],
   "no-table": ["bad", "Nem látom az asztalt, állítsd be a sarkokat"], unstable: ["bad", "Mozog a kép, rögzítsd a telefont"], dark: ["bad", "Túl sötét a kép"],
 };
-const DARK = 30; // átlagos fényerő (0-255), ez alatt a labda már nem követhető megbízhatóan
 const SIDE = { near: "left", far: "right" }; // a labdakövető "near" vége nálunk a kép bal oldala
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let stream, segments, pipeline, corners, mode = "off", active = null, state = "corners";
 let rally = null, frames = 0, fps = null, luma = 255, clockField = null, lastT = -Infinity, loop = 0;
+const starve = new StarveWatch();
+let slow = false;
 
 pongo.onState((s) => { active = s.active; });
 if (!(await pongo.me()).edit) {
   sessionStorage.setItem("pongo-next", "kamera");
   $("go").hidden = true; $("login").hidden = false;
-  $("err").textContent = "A kamerához szerkesztői kód kell.";
+  $("err").textContent = "A kamerához be kell lépni a kapott linkkel.";
 }
 
 /* ---------- indulás ---------- */
@@ -64,8 +67,8 @@ async function start() {
   rally = null; clockField = null; lastT = -Infinity;
   svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
   const saved = JSON.parse(localStorage.getItem("pongo-corners") ?? "null");
-  if (saved?.w === w && saved.h === h) { corners = saved.corners; pipeline.setCalibration(corners); show("watch"); }
-  else { corners = [[0.22, 0.72], [0.32, 0.52], [0.68, 0.52], [0.78, 0.72]].map(([x, y]) => ({ x: x * w, y: y * h })); show("corners"); }
+  if (saved?.w === w && saved.h === h) { corners = saved.corners; placed = true; pipeline.setCalibration(corners); show("watch"); }
+  else { corners = [[0.22, 0.72], [0.32, 0.52], [0.68, 0.52], [0.78, 0.72]].map(([x, y]) => ({ x: x * w, y: y * h })); placed = false; show("corners"); }
   if (h > w) $("hint").textContent = "Fordítsd a telefont fekvő helyzetbe, úgy fér be az asztal.";
   const my = ++loop; // újraindulás után a régi ciklus megáll
   const tick = (now, meta) => { if (my === loop && mode !== "off") { onFrame(now, meta); video.requestVideoFrameCallback(tick); } };
@@ -74,8 +77,10 @@ async function start() {
 function show(m) {
   mode = m;
   $("p-start").hidden = m !== "off"; $("p-corners").hidden = m !== "corners"; $("p-watch").hidden = m !== "watch";
-  svg.toggleAttribute("hidden", m !== "corners"); $("chip").hidden = m === "off";
-  if (m === "corners") draw();
+  svg.toggleAttribute("hidden", m !== "corners"); $("chip").hidden = m === "off"; $("guide").hidden = m !== "corners";
+  starve.reset(); relieve(false); // a mérés minden megfigyelésnél elölről indul
+  prev = null; shifts = [];
+  if (m === "corners") { draw(); guide(); }
 }
 
 /* ---------- sarkok ---------- */
@@ -97,6 +102,7 @@ let drag = null;
 const point = (e) => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
 svg.addEventListener("pointerdown", (e) => {
   const p = point(e), d = corners.map((c) => Math.hypot(c.x - p.x, c.y - p.y)), i = d.indexOf(Math.min(...d));
+  placed = true;
   drag = { i, dx: corners[i].x - p.x, dy: corners[i].y - p.y }; // nem ugrik az ujj alá, így látszik a sarok
   svg.setPointerCapture(e.pointerId);
 });
@@ -116,6 +122,7 @@ $("ok").addEventListener("click", async () => {
   for (let i = 0; i < 8; i++) { ctx.drawImage(video, 0, 0, w, h); runs.push(refineCorners(ctx.getImageData(0, 0, w, h).data, w, h, base)); await sleep(90); }
   const r = combineRefines(runs, base);
   corners = r.ok ? r.corners : base;
+  placed = true;
   if (r.code !== "shake" && pipeline.setCalibration(corners)) {
     localStorage.setItem("pongo-corners", JSON.stringify({ w, h, corners }));
     $("hint").textContent = "Húzd a négy pontot az asztallap sarkaira.";
@@ -128,6 +135,43 @@ $("ok").addEventListener("click", async () => {
 });
 $("again").addEventListener("click", () => show("corners"));
 
+/* ---------- állványsegéd: csak tanácsol, semmit nem tilt meg ---------- */
+let placed = false, tilt = null, prev = null, shifts = [];
+const small = document.createElement("canvas"), smallCtx = small.getContext("2d", { willReadFrequently: true });
+const onTilt = (e) => { tilt = phoneTilt(e.beta, e.gamma, screen.orientation?.angle ?? 0); };
+async function askTilt() { // az iPhone csak gombnyomásra engedi; ha nincs engedély, a két szög kimarad
+  const api = window.DeviceOrientationEvent;
+  if (api?.requestPermission && await api.requestPermission().catch(() => "denied") !== "granted") return;
+  addEventListener("deviceorientation", onTilt);
+}
+function measureShake() {
+  const w = 160, h = Math.round((w * video.videoHeight) / video.videoWidth), now = performance.now();
+  if (small.width !== w || small.height !== h) { small.width = w; small.height = h; prev = null; }
+  smallCtx.drawImage(video, 0, 0, w, h);
+  const rgba = smallCtx.getImageData(0, 0, w, h).data, grey = new Uint8Array(w * h);
+  for (let i = 0; i < grey.length; i++) grey[i] = (rgba[i * 4] + rgba[i * 4 + 1] + rgba[i * 4 + 2]) / 3;
+  const shift = prev && estimateShift(prev, grey, w, h);
+  if (shift !== null) shifts.push({ at: now, px: (shift * 960) / w });
+  shifts = shifts.filter((s) => now - s.at <= 1000);
+  prev = grey;
+}
+function guide() {
+  const w = video.videoWidth, h = video.videoHeight, quad = placed ? sorted(corners) : null;
+  const checks = [judgePosition(quad, w, h), judgeFraming(quad, w, h), judgeAngle(tilt), judgeLevel(tilt), judgeShake(shifts.map((s) => s.px))];
+  $("guide").replaceChildren(...checks.map(({ ok, text }) => Object.assign(document.createElement("li"), { className: ok === null ? "" : ok ? "ok" : "bad", textContent: text })));
+}
+
+/* ---------- lassulásvédelem ---------- */
+// ha a telefon nem bírja, kicsi lesz a kép, és ritkábban fut a testtartás-felismerés: a pont fontosabb, mint a tenyeres/fonák
+function relieve(on) {
+  slow = on;
+  document.body.classList.toggle("small", on);
+}
+function watchSpeed(rgba) {
+  const change = starve.tick(performance.now(), !!rgba, rgba ? frameSig(rgba) : 0);
+  if (change) { relieve(change.action !== "full"); console.warn("lassulásvédelem", change); }
+}
+
 /* ---------- képkockák ---------- */
 // A képkocka saját ideje kell, nem a feldolgozásé, különben a labda íve szétesik. A mező az első képnél eldől.
 function frameTime(now, meta) {
@@ -139,16 +183,12 @@ function onFrame(now, meta) {
   try {
     if (mode === "watch") {
       pipeline.process(video, frameTime(now, meta));
-      pipeline.poseEvery = Math.min(8, Math.max(1, Math.round(pipeline.perf.poseMs / 15)));
+      watchSpeed(pipeline.lastRgba);
+      pipeline.poseEvery = slow ? 8 : Math.min(8, Math.max(1, Math.round(pipeline.perf.poseMs / 15)));
       frames++;
-    }
+    } else if (mode === "corners") measureShake();
     segments.tick();
   } catch (e) { console.error(e); }
-}
-function brightness(rgba) {
-  let sum = 0, n = 0;
-  for (let i = 0; i < rgba.length; i += 4 * 211) { sum += 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]; n++; }
-  return sum / n;
 }
 
 /* ---------- labdamenet ---------- */
@@ -195,15 +235,18 @@ const rallies = sender(async ({ data, end, clips: parts }) => {
 setInterval(() => {
   if (mode === "off") return;
   fps = mode === "watch" ? frames : null; frames = 0;
-  if (pipeline?.lastRgba) luma = brightness(pipeline.lastRgba);
+  if (mode === "watch") watchSpeed(null); // ha egy kép sem jön, az a legrosszabb lassulás
+  if (mode === "corners") guide();
+  if (pipeline?.lastRgba) luma = frameLuma(pipeline.lastRgba);
   const t = pipeline?.tracking;
-  state = mode === "corners" ? "corners" : luma < DARK ? "dark" : t === "no-table" || t === "unstable" ? t : active ? "watching" : "idle";
+  state = mode === "corners" ? "corners" : luma < LOW_LIGHT.luma ? "dark" : t === "no-table" || t === "unstable" ? t : active ? (slow ? "slow" : "watching") : "idle";
   $("chip").className = STATES[state][0]; $("chip-t").textContent = STATES[state][1];
 }, 1000);
 setInterval(() => { if (mode !== "off") pongo.send("POST", "/api/camera/hello", { state, fps }).catch(() => {}); }, 5000);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || mode === "off") return;
+  starve.reset(); relieve(false); // a háttérben töltött idő nem lassulás
   navigator.wakeLock?.request("screen").catch(() => {});
   if (stream.getVideoTracks()[0].readyState !== "live") start();
 });
-$("go").addEventListener("click", start);
+$("go").addEventListener("click", async () => { $("go").disabled = true; await askTilt(); start(); });
