@@ -13,6 +13,16 @@ npm start
 
 Ezután: http://localhost:8080. A szerkesztői kód az első indításkor jön létre a `data/kod.txt` fájlban. Kód nélkül csak nézni lehet.
 
+## Elérés az internetről
+
+Az iPhone kamerájához https-cím kell, ezt a laptopon a [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) adja. Egyszer kell bekapcsolni, újraindítás után is megmarad:
+
+```
+tailscale funnel --bg 8080
+```
+
+A címet a `tailscale funnel status` írja ki, kikapcsolás: `tailscale funnel reset`. Az app csak addig érhető el, amíg a szerver fut, és a laptop nem alszik el. Aki ismeri a címet, kód nélkül is látja a neveket és az eredményeket; a fotókhoz, klipekhez és a szerkesztéshez kód kell.
+
 ## Meccs közben
 
 1. A másik eszközön: forduló, „Élő pontozás”, mérkőzés, első adogató, ki áll a képen bal oldalon, „Mérkőzés indítása”.
