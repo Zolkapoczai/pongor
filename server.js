@@ -75,7 +75,7 @@ function cleanRound(r) {
   need(new Set(o.sg.map((m) => m.no)).size === 9, "Egy mérkőzés kétszer szerepel.");
   o.sub = r.sub ? { team: one(r.sub.team, ["home", "away"], "csere"), name: str(r.sub.name, "csere"), match: int(r.sub.match, 0, 9, "csere") } : null;
   o.decl = r.decl ? { h: int(r.decl.h, 0, 10, "végeredmény"), a: int(r.decl.a, 0, 10, "végeredmény") } : null;
-  o.source = one(r.source, ["photo", "manual"], "forrás");
+  o.source = one(r.source, ["photo", "manual", "single"], "forrás");
   o.notes = str(r.notes ?? "", "megjegyzés", 1000);
   o.edits = list(r.edits ?? [], "javítások", 0, 500).map((e) => str(e, "javítás"));
   o.photoId = r.photoId ? (need(BLOB.test(r.photoId), "Hibás fotó."), r.photoId) : "";
@@ -318,6 +318,7 @@ export function createServer({ dir, code, pin = "" }) {
         if (rev !== null && +rev !== old.rev) throw new Fail(409, "Közben módosult a forduló.");
         fs.renameSync(at("rounds", id + ".json"), at("torolt", `${id}-${Date.now()}.json`));
         rounds.delete(id);
+        if (active?.round === id) follow(null); // különben a kamera egy törölt mérkőzésnek küldené a pontokat
         tell("rounds/" + id, null);
         return {};
       }

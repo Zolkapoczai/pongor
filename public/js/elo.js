@@ -1,6 +1,5 @@
 // Élő állás és jóváhagyás: laptopon, táblagépen vagy másik telefonon. Kód nélkül csak nézni lehet.
 import { MATCHES, names, score } from "/js/rules.js";
-import { TRIAL } from "/js/proba.js";
 import { matchStats } from "/js/stats.js";
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +27,9 @@ function camLine() {
 
 /* ---------- állás ---------- */
 function render() {
-  if (!round) { $("top").innerHTML = `<p>Ez a forduló nem található.</p><a class="btn" href="/">Vissza a naplóhoz</a>`; $("review").innerHTML = $("rest").innerHTML = ""; return; }
+  if (!round) { $("top").innerHTML = `<p>Ez a meccs nem található, lehet, hogy törölték.</p><a class="btn" href="/">Vissza a főoldalra</a>`; $("review").innerHTML = $("rest").innerHTML = ""; return; }
+  const single = round.source === "single"; // önálló meccs: nincs csapateredmény és mérkőzésválasztó
+  if (single) key = "1";
   const wins = MATCHES.map((m) => plain(holder(m.key).sets)), won = (s) => wins.filter((w) => w[s] === 3).length;
   if (!key) key = active?.round === id ? active.match : MATCHES[Math.max(0, wins.findIndex((w) => w.h < 3 && w.a < 3))].key;
   const live = round.live?.[key], sets = holder(key).sets, n = nm();
@@ -44,16 +45,17 @@ function render() {
   };
   const event = { set: "Vége a szettnek. Térfélcsere.", ends: "Döntő szett, 5 pont: térfélcsere.", match: `Vége: ${esc(n[s.winner])} nyert, ${s.wins.h}:${s.wins.a}.` }[s.event];
   const x = document.querySelector(".picks")?.scrollLeft ?? 0;
-  $("top").innerHTML = `<div class="head"><a class="btn" href="/${id === TRIAL ? "" : "#fordulo-" + esc(id)}">Vissza</a>
-    <h1>${esc(round.home)} – ${esc(round.away)}<small>${round.no ? esc(round.no) + ". forduló, " : ""}${label(key)}</small></h1><h1 style="flex:0 0 auto;font-size:26px" aria-label="Csapateredmény">${won("h")}:${won("a")}</h1></div>
-    <nav class="picks" aria-label="Mérkőzés választása">${MATCHES.map((m, i) => `<button data-pick="${m.key}" aria-pressed="${m.key === key}" aria-label="${label(m.key)}">${m.key}<small>${holder(m.key).sets.length ? wins[i].h + ":" + wins[i].a : "–"}</small></button>`).join("")}</nav>
+  $("top").innerHTML = `<div class="head"><a class="btn" href="/${single ? "" : "naplo.html#fordulo-" + esc(id)}">Vissza</a>
+    <h1>${esc(round.home)} – ${esc(round.away)}<small>${single ? esc(round.date) : (round.no ? esc(round.no) + ". forduló, " : "") + label(key)}</small></h1>${single ? "" : `<h1 style="flex:0 0 auto;font-size:26px" aria-label="Csapateredmény">${won("h")}:${won("a")}</h1>`}</div>
+    ${single ? "" : `<nav class="picks" aria-label="Mérkőzés választása">${MATCHES.map((m, i) => `<button data-pick="${m.key}" aria-pressed="${m.key === key}" aria-label="${label(m.key)}">${m.key}<small>${holder(m.key).sets.length ? wins[i].h + ":" + wins[i].a : "–"}</small></button>`).join("")}</nav>`}
     <div class="row">${camLine()}${canEdit && live && !s.winner && !(active?.round === id && active.match === key) ? `<button class="btn" data-follow ${off()}>A kamera ezt a mérkőzést figyelje</button>` : ""}</div>
     <section class="board">${side("h")}<span class="net"></span>${side("a")}</section>
     <div role="status">${event ? `<div class="msg">${event}</div>` : ""}</div>
     <div role="alert">${error ? `<div class="msg err">${esc(error)}</div>` : ""}</div>
     ${s.extra ? `<div class="msg warn">${s.extra} pont a mérkőzés vége után szerepel, ezek nem számítanak. A pontlistában törölhetők.</div>` : ""}
     ${s.sets.length ? `<div class="row sets">${s.sets.map((q) => `<span>${q[0]}:${q[1]}</span>`).join("")}</div>` : ""}`;
-  document.querySelector(".picks").scrollLeft = x;
+  const picks = document.querySelector(".picks");
+  if (picks) picks.scrollLeft = x;
   renderReview(live, n);
   renderRest(live, s, sets, n);
 }
