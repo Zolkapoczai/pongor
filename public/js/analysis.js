@@ -1,6 +1,6 @@
 // Meccselemzés: tények a pontnaplóból és a kamera labdameneteiből, és ezekből rövid tanácsok.
 // A küszöbök ökölszabályok, nem mért határok: igazi meccsek alapján érdemes finomítani őket.
-import { leftOf, score } from "./rules.js";
+import { format, leftOf, score } from "./rules.js";
 import { matchStats } from "./stats.js";
 
 const LONG = 5; // ennyi ütéstől hosszú egy labdamenet
@@ -11,7 +11,7 @@ const side = () => ({ receives: 0, receiveWon: 0, run: 0, tight: 0, tightWon: 0,
 
 export function analyse(live, rallies) {
   const stats = matchStats(live, rallies), out = { h: side(), a: side() }, flow = [], run = { h: 0, a: 0 };
-  const counted = live.points.length - score(live).extra;
+  const counted = live.points.length - score(live).extra, { to } = format(live);
   live.points.slice(0, counted).forEach((p, i) => {
     const before = { ...live, points: live.points.slice(0, i) }, s = score(before), left = leftOf(before), w = p.w, l = other(w), after = score({ ...live, points: live.points.slice(0, i + 1) });
     const set = s.wins.h + s.wins.a, now = after.event === "set" || after.event === "match" ? after.sets[set] : after.cur;
@@ -21,7 +21,7 @@ export function analyse(live, rallies) {
     if (w === receiver) out[receiver].receiveWon++;
     run[w]++; run[l] = 0;
     out[w].run = Math.max(out[w].run, run[w]);
-    if (Math.min(...s.cur) >= 9) { out.h.tight++; out.a.tight++; out[w].tightWon++; }
+    if (Math.min(...s.cur) >= to - 2) { out.h.tight++; out.a.tight++; out[w].tightWon++; }
     const r = rallies[p.rally], last = r?.shots.at(-1);
     if (!last) return;
     const kind = r.shots.length >= LONG ? "long" : "short";
@@ -37,7 +37,7 @@ export function analyse(live, rallies) {
     Object.assign(out[w], stats[w]);
     out[w].advice = advice(out[w], out[other(w)]);
   }
-  return { ...out, flow, seen: stats.seen, longest: stats.longest, avgShots: stats.avgShots, avgDur: stats.avgDur };
+  return { ...out, to, flow, seen: stats.seen, longest: stats.longest, avgShots: stats.avgShots, avgDur: stats.avgDur };
 }
 
 // Minden szabálynak van legkisebb mintája: kevés adatból nem mond semmit. gap: mennyire kiugró, eszerint rangsorolunk.
@@ -52,7 +52,7 @@ export function advice(me, foe) {
   };
   rate(tips, me.serveWon, me.serves, 8, 0.44, 0.6, "Variáld az adogatást, most könnyen olvasható.", "Jól adogatsz.", `Adogatásból ${me.serveWon} pont ${me.serves} közül (${pct(me.serveWon, me.serves)}%).`);
   rate(tips, me.receiveWon, me.receives, 8, 0.4, 0.55, "Fogadásnál elég biztosan és röviden visszatenni, ne azonnal támadj.", "Erős a fogadásod.", `Fogadásból ${me.receiveWon} pont ${me.receives} közül (${pct(me.receiveWon, me.receives)}%).`);
-  rate(tips, me.tightWon, me.tight, 4, 0.35, 0.65, "Szoros állásnál a legbiztosabb ütésedet játszd.", "Szoros állásnál nyugodt maradsz.", `9:9 után ${me.tightWon} pont ${me.tight} közül.`);
+  rate(tips, me.tightWon, me.tight, 4, 0.35, 0.65, "Szoros állásnál a legbiztosabb ütésedet játszd.", "Szoros állásnál nyugodt maradsz.", `A szettek végén, szoros állásnál ${me.tightWon} pont ${me.tight} közül.`);
   const ended = me.winners + me.errors;
   rate(tips, me.winners, ended, 8, 0.38, 0.6, "Tegyél vissza eggyel több labdát, mielőtt támadsz.", "Jól választod meg, mikor támadj.", `${me.winners} nyerő ütés, ${me.errors} hiba.`);
 

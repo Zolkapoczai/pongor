@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { score, names, settle, leftOf, MATCHES } from "../public/js/rules.js";
+import { score, names, settle, leftOf, formatText, MATCHES } from "../public/js/rules.js";
 
 // "hha" -> három pont: hazai, hazai, vendég
 const live = (s, first = "h") => ({ first, points: [...s].map((w) => ({ w })) });
@@ -106,4 +106,30 @@ test("a kamera térfelet lát, abból lesz játékos, szettcsere után fordítva
   l2.points.unshift({ w: "h" });
   settle(l2);
   assert.equal(l2.points.at(-1).w, "h");
+});
+
+test("más meccsrendszer: 1, 2 és 4 nyert szett", () => {
+  const as = (need, s) => score({ ...live(s), need });
+  assert.equal(as(2, set(11, 5) + set(11, 5)).winner, "h");
+  assert.equal(as(2, set(11, 5) + set(5, 11)).winner, null);
+  assert.deepEqual([as(4, set(11, 5).repeat(3)).winner, as(4, set(11, 5).repeat(4)).winner], [null, "h"]);
+  // a döntő szett mindig a lehetséges utolsó: ott 5 pontnál van térfélcsere
+  assert.equal(as(2, set(11, 5) + set(5, 11) + "hhhhh").event, "ends");
+  assert.equal(as(3, set(11, 5) + set(5, 11) + "hhhhh").event, null);
+  assert.equal(as(4, (set(11, 5) + set(5, 11)).repeat(3) + "hhhhh").event, "ends");
+  const one = as(1, "hhhhh");
+  assert.deepEqual([one.event, one.swapped, as(1, set(11, 5)).winner], ["ends", true, "h"]);
+});
+
+test("21 pontos szett: 5 pontonként cserél az adogatás, 20:20-tól pontonként, a döntőben 10-nél van térfélcsere", () => {
+  const as = (s, need = 2) => score({ ...live(s), need, to: 21 });
+  assert.deepEqual([as(set(11, 5)).wins.h, as(set(21, 19)).wins.h, as(set(21, 20)).wins.h, as(set(22, 20)).wins.h], [0, 1, 0, 1]);
+  assert.deepEqual(["hhhh", "hhhhh", "hhhhhhhhh", "hhhhhhhhhh"].map((s) => as(s).server), ["h", "a", "a", "h"]);
+  assert.deepEqual(["", "h", "ha"].map((s) => as("ha".repeat(20) + s).server), ["h", "a", "h"]);
+  const last = set(21, 5) + set(5, 21);
+  assert.deepEqual([as(last + "h".repeat(9)).event, as(last + "h".repeat(10)).event, as(last + "h".repeat(10)).swapped], [null, "ends", true]);
+});
+
+test("a rendszer neve csak akkor látszik, ha eltér a szokásostól", () => {
+  assert.deepEqual([{}, undefined, { need: 3, to: 11 }, { need: 1, to: 21 }, { need: 4 }].map(formatText), ["", "", "", "1 szett, 21 pontig", "4 nyert szett, 11 pontig"]);
 });

@@ -16,7 +16,7 @@ export function filmInfo(round, key, rallies) {
   live.points.slice(0, live.points.length - end.extra).forEach((p, i) => {
     const clips = rallies[p.rally]?.clips ?? [];
     if (!clips.length) return;
-    const s = score({ first: live.first, points: live.points.slice(0, i) }), set = s.wins.h + s.wins.a;
+    const s = score({ ...live, points: live.points.slice(0, i) }), set = s.wins.h + s.wins.a;
     if (set !== lastSet) { chapters.push(`${clock(at)} ${set + 1}. szett`); lastSet = set; }
     clips.forEach((c, k) => {
       const from = k ? c.from : Math.max(0, c.from - PRE), to = k === clips.length - 1 ? c.to + POST : c.to;

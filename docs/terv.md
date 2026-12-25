@@ -103,7 +103,7 @@ A `point`, `fix` és `remove` küldi, hány pontot látott a küldő (`n`). Ha k
 
 - Node 24, egy külső csomaggal (`@mediapipe/tasks-vision`, a kamera oldalhoz). A meccsvideóhoz ffmpeg. Teszt: `node --test`.
 - A felület nyelve magyar. A meglévő színek és betűk maradnak.
-- Szabályok: MOATSZ szabálykönyv 2024, 2.11, 2.12, 2.13. A mérkőzés 3 nyert szettig tart.
+- Szabályok: MOATSZ szabálykönyv 2024, 2.11, 2.12, 2.13. Csapatmeccsen a mérkőzés 3 nyert szettig, a szett 11 pontig tart. Egyéni meccsnél választható 1, 2, 3 vagy 4 nyert szett, és 11 vagy 21 pont (`live.need`, `live.to`; ha hiányzik, 3 és 11). A 21 pontos szettnél 5 pontonként cserél az adogatás, 20:20-tól pontonként, a döntő szettben 10 pontnál van térfélcsere.
 - A szerver alapból csak a saját gépen érhető el (`127.0.0.1`), kifelé külön kell megnyitni (`HOST`).
 - A lap neveket tartalmaz: keresőből kizárva (`noindex`), a fotók és aláírások csak belépve láthatók. A felhasználó döntése (2026-12-25): rövid, számjegyes kód vagy belépő link; napi 20 hibás próbálkozás után a rövid kód letilt.
 
