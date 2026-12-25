@@ -25,7 +25,7 @@ input{font-size:1.9rem;min-height:4.2rem!important}
 <script src="/js/store.js"></script>
 <script src="/js/menu.js"></script>
 <script>
-const NEXT = { kamera: "/kamera.html", uj: "/#uj" };
+const NEXT = { kamera: "/kamera.html", uj: "/#uj", kijelzo: "/kijelzo.html" };
 const go = (code) => pongo.login(code).then(() => { const to = NEXT[sessionStorage.getItem("pongo-next")] ?? "/"; sessionStorage.removeItem("pongo-next"); location.replace(to); }, (e) => { document.getElementById("err").textContent = "Nem sikerült: " + e.code + "."; });
 { const n = document.getElementById("nevem"); n.value = localStorage.getItem("pongo-nevem") ?? ""; n.oninput = () => localStorage.setItem("pongo-nevem", n.value.trim()); }
 document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); go(document.getElementById("code").value.trim().split("#").pop()); });

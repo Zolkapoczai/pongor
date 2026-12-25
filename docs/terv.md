@@ -193,6 +193,7 @@ iPhone (kamera.html) --labdamenet, klip--> szerver --élő csatorna--> laptop, t
 - Egy szerver egy kamerát és egy asztalt követ.
 - Pörgetést nem mér. A sebesség és az ütésfajta becslés.
 - Párosban a térfelet ismeri fel, a két társat nem különbözteti meg.
+- A bemelegítő labdamenetet is pontnak veheti, ha a mérkőzés már el van indítva. Kétfős módban a visszavonás segít.
 - A klip 5 Mbit/s: becslés szerint 400 MB egy mérkőzés, 4 GB egy teljes forduló. A régi klipeket a program nem törli.
 
 ## 8. Meccslapok és tabella

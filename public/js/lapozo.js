@@ -9,6 +9,19 @@ export function board(live) {
     last: s.event === "set" ? s.sets.at(-1) : null, label: s.winner ? "Végeredmény" : s.event ? "Térfélcsere" : `${s.wins.h + s.wins.a + 1}. szett`,
   };
 }
+/* ---------- kétfős mód: a játékosok maguk koppintanak ---------- */
+// Mit jelentsen a koppintás w oldalán (null: nem volt pont). Azt, hogy a kamera ugyanezt a pontot jelentette-e, a szerver dönti el.
+export function tapOp(live, w) {
+  const n = live.points.length, q = live.ask?.at(-1);
+  return q ? { op: "answer", rally: q.rally, w, n } : { op: "point", w, n };
+}
+// A legutóbbi eldöntetlen labdamenet kérdése. Ha azóta volt már pont, az akkori állás segít felidézni.
+export function question(live) {
+  const q = live.ask?.at(-1);
+  if (!q) return "";
+  const before = live.points.filter((p) => p.t < q.t);
+  return before.length === live.points.length ? "Kié a pont?" : `Kié volt a pont ${board({ ...live, points: before }).nums.join(":")} után?`;
+}
 // a nullára pörgés állomásai, legfeljebb hat lapozás
 export const toZero = (n) => { const k = Math.min(n, 6); return Array.from({ length: k }, (_, i) => Math.round(n * (1 - (i + 1) / k))); };
 

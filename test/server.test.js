@@ -243,6 +243,27 @@ test("a kézzel koppintott pont és a kamera labdamenete egy pont", async (t) =>
   assert.deepEqual([l.points[0].w, l.points[0].rally, l.points[0].src], ["a", rid(1), "tap"]);
 });
 
+test("ha a kamera ért be előbb, a koppintás azt a pontot dönti el, nem ad hozzá másikat", async (t) => {
+  const s = await match(t), tap = (w, n) => s.live("r-1", { op: "point", match: "1", n, w }).then((r) => r.status);
+  await s.cam(rally(1));
+  assert.equal(await tap("a", 0), 200, "a koppintó még nem látta a kamera pontját");
+  let l = await s.m1();
+  assert.deepEqual(l.points.map((p) => [p.w, p.sure, p.rally]), [["a", true, rid(1)]]);
+  await s.cam(rally(2, { side: null }));
+  assert.equal(await tap("h", 1), 200);
+  l = await s.m1();
+  assert.deepEqual([l.points.map((p) => [p.w, p.rally]), l.ask.length], [[["a", rid(1)], ["h", rid(2)]], 0]);
+});
+
+test("régebbi kamerás pont után a koppintás új pont", async (t) => {
+  const s = await match(t);
+  await s.cam(rally(1, { ago: 20 }));
+  await s.cam(rally(2, { ago: 15, side: null }));
+  assert.equal((await s.live("r-1", { op: "point", match: "1", n: 1, w: "a" })).status, 200);
+  const l = await s.m1();
+  assert.deepEqual([l.points.map((p) => p.src), l.ask.length], [["camera", "tap"], 1]);
+});
+
 test("a kérdéses labdamenet nem számít, a válasz időrendben kerül be", async (t) => {
   const s = await match(t);
   await s.cam(rally(1, { side: null, ago: 60 }));
