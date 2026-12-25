@@ -2,9 +2,14 @@
   "name": "pongo",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.0"
   }
 }

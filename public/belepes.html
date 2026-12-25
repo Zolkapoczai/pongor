@@ -27,7 +27,7 @@ a{color:inherit}
 </form>
 <script src="/js/store.js"></script>
 <script>
-const go = (code) => pongo.login(code).then(() => location.replace("/"), (e) => { document.getElementById("err").textContent = "Nem sikerült: " + e.code + "."; });
+const go = (code) => pongo.login(code).then(() => location.replace(sessionStorage.getItem("pongo-next") === "kamera" ? "/kamera.html" : "/"), (e) => { document.getElementById("err").textContent = "Nem sikerült: " + e.code + "."; });
 document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); go(document.getElementById("code").value.trim()); });
 // belepes.html#kod: a csapattársnak elküldhető belépő link, a kód a # miatt nem kerül a szerver naplójába
 if (location.hash.length > 1) { const c = location.hash.slice(1); history.replaceState(null, "", location.pathname); go(c); }
