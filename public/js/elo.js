@@ -113,7 +113,7 @@ function renderRest(live, s, sets, n) {
         <button class="btn" data-op="remove" data-i="${i}" ${off()} aria-label="${last[0]}:${last[1]}, a pont törlése">Törlés</button></span>` : ""}</li>`;
     }).join("")}</ul>${idx.length < P.length ? `<button class="btn" data-all>Mind a ${P.length} pont</button>` : ""}</section>`;
   }
-  if (!canEdit) h += `<p>Csak nézed az állást. Pontozáshoz <a href="/belepes.html" style="color:inherit">lépj be a kapott linkkel</a>.</p>`;
+  if (!canEdit) h += `<p>Csak nézed az állást. Pontozáshoz <a href="/belepes.html" style="color:inherit">lépj be</a>.</p>`;
   $("rest").innerHTML = h;
 }
 function stats(live, n) {

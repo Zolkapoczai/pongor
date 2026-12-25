@@ -143,7 +143,8 @@ const imageType = (b) => (b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]
   : /^GIF8[79]a/.test(b.toString("latin1", 0, 6)) ? "image/gif"
   : b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP" ? "image/webp" : null);
 
-export function createServer({ dir, code }) {
+export function createServer({ dir, code, pin = "" }) {
+  if (pin && !/^\d{4,12}$/.test(pin)) throw new Error("A rövid belépőkód (pin.txt) 4-12 számjegy legyen.");
   if (!/^[A-Za-z0-9-]{10,64}$/.test(code ?? "")) throw new Error("A szerkesztői kód 10-64 betű, szám vagy kötőjel legyen.");
   const at = (...p) => path.join(dir, ...p);
   for (const d of ["rounds", "blobs", "torolt", "rallies", "clips", "film"]) fs.mkdirSync(at(d), { recursive: true });
@@ -165,6 +166,17 @@ export function createServer({ dir, code }) {
 
   const codeHash = sha(code);
   const okCode = (c) => crypto.timingSafeEqual(sha(c), codeHash);
+  // A rövid kódot csak a belépés fogadja el, korlátozott próbálkozással; a sütibe mindig a hosszú kerül.
+  // shortcut: a számláló közös, így egy próbálgató a többieket is kizárja; nekik a belépő link akkor is jó
+  let wrong = 0, since = 0;
+  const okPin = (c) => {
+    if (!pin) return false;
+    if (Date.now() - since > 24 * 3600 * 1000) { wrong = 0; since = Date.now(); }
+    if (wrong >= 20) throw new Fail(429, "Túl sok hibás próbálkozás. Nyisd meg a belépő linket, vagy próbáld holnap.");
+    if (crypto.timingSafeEqual(sha(c), sha(pin))) return true;
+    wrong++;
+    return false;
+  };
   const canEdit = (req) => okCode(/(?:^|;\s*)pongo=([^;]*)/.exec(req.headers.cookie ?? "")?.[1] ?? "");
   const guard = (req) => { if (!canEdit(req)) throw new Fail(401, "Ehhez be kell lépni."); };
 
@@ -198,7 +210,7 @@ export function createServer({ dir, code }) {
     }
     if (route === "POST /api/login") {
       const c = (await json(req)).code;
-      if (!okCode(c)) throw new Fail(401, "Hibás vagy régi belépő link.");
+      if (!okCode(c) && !okPin(c)) throw new Fail(401, "Hibás kód.");
       const secure = req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
       res.setHeader("set-cookie", `pongo=${code}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict${secure}`);
       return { edit: true };
@@ -380,8 +392,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   fs.mkdirSync(dir, { recursive: true });
   if (!process.env.PONGO_KOD && !fs.existsSync(file)) fs.writeFileSync(file, crypto.randomBytes(9).toString("hex"));
   const code = process.env.PONGO_KOD ?? fs.readFileSync(file, "utf8").trim();
+  const pinFile = path.join(dir, "pin.txt"), pin = fs.existsSync(pinFile) ? fs.readFileSync(pinFile, "utf8").trim() : "";
   const host = process.env.HOST ?? "127.0.0.1", port = +(process.env.PORT ?? 8080);
-  createServer({ dir, code }).listen(port, host, () => {
+  createServer({ dir, code, pin }).listen(port, host, () => {
     console.log(`Pongo: http://localhost:${port}`);
     console.log(`Szerkesztői kód: ${process.env.PONGO_KOD ? "a PONGO_KOD változóban" : file}`);
   });

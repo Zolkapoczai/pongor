@@ -27,7 +27,7 @@ pongo.onState((s) => { active = s.active; });
 if (!(await pongo.me()).edit) {
   sessionStorage.setItem("pongo-next", "kamera");
   $("go").hidden = true; $("login").hidden = false;
-  $("err").textContent = "A kamerához be kell lépni a kapott linkkel.";
+  $("err").textContent = "A kamerához be kell lépni.";
 }
 
 /* ---------- indulás ---------- */
